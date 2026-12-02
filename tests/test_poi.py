@@ -93,7 +93,7 @@ class PoiTests(unittest.TestCase):
 
         with TemporaryDirectory() as folder:
             directory = Path(folder)
-            (directory / SBIZ_SEOUL_CSV.replace("*", "202606")).write_text("이전 판")
+            (directory / SBIZ_SEOUL_CSV.replace("*", "202606")).write_text("이전 판", encoding="utf-8")
             with (directory / SBIZ_SEOUL_CSV.replace("*", "202609")).open(
                 "w", encoding="utf-8-sig", newline=""
             ) as stream:

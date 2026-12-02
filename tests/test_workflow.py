@@ -31,7 +31,7 @@ def write_fixture(root):
     (data / "hdmap").mkdir(parents=True)
     web = root / "web"
     web.mkdir()
-    (web / "index.html").write_text((ROOT / "web" / "index.html").read_text())
+    (web / "index.html").write_text((ROOT / "web" / "index.html").read_text(encoding="utf-8"), encoding="utf-8")
 
     def way(identifier, nodes, points, highway, lanes):
         return {
@@ -65,7 +65,7 @@ def write_fixture(root):
         ),
     }
     for name, value in inputs.items():
-        (data / name).write_text(json.dumps(value, ensure_ascii=False))
+        (data / name).write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
     write_map1000(data / "map1000", reach=120)    # OSM 두 길과 같은 자리의 1:1000 도로
     return data, web
 
@@ -77,7 +77,7 @@ class WorkflowTests(unittest.TestCase):
             data, web = write_fixture(root)
             with patch.object(candidates, "DATA_DIR", data):
                 candidates.main([])
-            selected = json.loads((data / "candidates_v1.geojson").read_text())["features"][0]
+            selected = json.loads((data / "candidates_v1.geojson").read_text(encoding="utf-8"))["features"][0]
             photo_path = root / "photo_results.json"
             row = {
                 "candidate_id": selected["properties"]["id"], "coordinates": selected["geometry"]["coordinates"],
@@ -86,17 +86,17 @@ class WorkflowTests(unittest.TestCase):
                 "observations": {name: {"value": value, "confidence": 0.95, "evidence": "검증용 가상 입력"}
                                  for name, value in (("sidewalk", True), ("curb_blocked", True), ("curb_line", "yellow_dashed"))},
             }
-            photo_path.write_text(json.dumps({"schema_version": SCHEMA_VERSION, "results": [row]}))
+            photo_path.write_text(json.dumps({"schema_version": SCHEMA_VERSION, "results": [row]}), encoding="utf-8")
             result = pipeline.run_pipeline(data_dir=data, web_dir=web, sv_dir=root / "sv_out", photo_results=photo_path)
             properties = result["features"][0]["properties"]
             self.assertIn("A2 사진 판독: 차도 끝에서 보도로 가는 길이 막힘", properties["fail_reasons"])
             self.assertEqual(properties["vision"]["model"], "test-fixture-no-model")
-            self.assertEqual(json.loads((data / "pudo_v0.geojson").read_text()), result)
+            self.assertEqual(json.loads((data / "pudo_v0.geojson").read_text(encoding="utf-8")), result)
             self.assertNotIn("vision", result["features"][1]["properties"])
             # 잘못된 후보 ID가 들어오면 기존 출력 파일을 덮어쓰기 전에 거절합니다.
             before = (data / "pudo_v0.geojson").read_bytes()
             row["candidate_id"] = "UNKNOWN-CANDIDATE"
-            photo_path.write_text(json.dumps({"schema_version": SCHEMA_VERSION, "results": [row]}))
+            photo_path.write_text(json.dumps({"schema_version": SCHEMA_VERSION, "results": [row]}), encoding="utf-8")
             with self.assertRaises(PhotoContractError):
                 pipeline.run_pipeline(data_dir=data, web_dir=web, sv_dir=root / "sv_out", photo_results=photo_path)
             self.assertEqual((data / "pudo_v0.geojson").read_bytes(), before)
@@ -107,7 +107,7 @@ class WorkflowTests(unittest.TestCase):
             data, web = write_fixture(root)
             with patch.object(candidates, "DATA_DIR", data):
                 candidates.main([])
-            generated = json.loads((data / "candidates_v1.geojson").read_text())["features"]
+            generated = json.loads((data / "candidates_v1.geojson").read_text(encoding="utf-8"))["features"]
             self.assertGreater(len(generated), 0)
             self.assertEqual({f["properties"]["side"] for f in generated}, {"L", "R"})
             self.assertEqual(len(generated), len({f["properties"]["id"] for f in generated}))
@@ -117,7 +117,7 @@ class WorkflowTests(unittest.TestCase):
             # 새 후보 ID가 과거 ID와 같아도 조회 좌표가 다르면 사진을 연결하지 않습니다.
             sv = root / "sv_out"
             sv.mkdir()
-            with (sv / "metadata.csv").open("w", newline="") as stream:
+            with (sv / "metadata.csv").open("w", newline="", encoding="utf-8") as stream:
                 writer = csv.DictWriter(stream, fieldnames=["id", "lon", "lat", "status", "copyright", "pano_id"])
                 writer.writeheader()
                 for index, candidate in enumerate(generated[:2]):
@@ -126,11 +126,11 @@ class WorkflowTests(unittest.TestCase):
                                      "lat": lat, "status": "OK", "copyright": "Google", "pano_id": "test-pano"})
             with patch.multiple(pipeline, DATA_DIR=data, WEB_DIR=web, SV_DIR=root / "sv_out"):
                 pipeline.main([])
-            result = json.loads((data / "pudo_v0.geojson").read_text())
+            result = json.loads((data / "pudo_v0.geojson").read_text(encoding="utf-8"))
             self.assertEqual(len(result["features"]), len(generated))
             self.assertEqual(result["features"][0]["properties"]["image_id"], "test-pano")
             self.assertIsNone(result["features"][1]["properties"]["image_id"])
-            prepared = json.loads((data / "prepared" / "measurements.json").read_text())
+            prepared = json.loads((data / "prepared" / "measurements.json").read_text(encoding="utf-8"))
             self.assertEqual(prepared["schema_version"], "pudo-measure.v5")
             self.assertEqual([m["id"] for m in prepared["candidates"]], [f["properties"]["id"] for f in generated])
             self.assertTrue((data / "prepared" / "layers.json").is_file())
@@ -145,15 +145,15 @@ class WorkflowTests(unittest.TestCase):
             from pudo.measure import code_version, load_prepared
             path = data / "prepared" / "measurements.json"
             old = dict(prepared, code_version="old-code", candidates=[])
-            path.write_text(json.dumps(old))
+            path.write_text(json.dumps(old), encoding="utf-8")
             # 예전 코드로 만든 후보 파일이 남아 있어도 지금 코드로 다시 만듭니다.
-            (data / "candidates_v1.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": []}))
+            (data / "candidates_v1.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": []}), encoding="utf-8")
             os.utime(path, (later + 5, later + 5)); os.utime(data / "prepared" / "layers.json", (later + 5, later + 5))
             self.assertFalse(is_stale(data, sv))
             reloaded, _ = load_prepared(data, sv)
             self.assertEqual([m["id"] for m in reloaded], [f["properties"]["id"] for f in generated])
-            self.assertEqual(json.loads((data / "candidates_v1.geojson").read_text())["features"], generated)
-            self.assertEqual(json.loads(path.read_text())["code_version"], code_version())
+            self.assertEqual(json.loads((data / "candidates_v1.geojson").read_text(encoding="utf-8"))["features"], generated)
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["code_version"], code_version())
             for source, judged in zip(generated, result["features"]):
                 self.assertEqual(judged["geometry"], source["geometry"])
                 self.assertEqual(judged["properties"]["id"], source["properties"]["id"])
@@ -163,7 +163,7 @@ class WorkflowTests(unittest.TestCase):
                     self.assertTrue(check["pass"] is None or isinstance(check["pass"], bool))
                     self.assertIsInstance(check["estimated"], bool)
                     self.assertTrue(check["value"] is None or isinstance(check["value"], str))
-            standalone = (web / "pudo_v0_standalone.html").read_text()
+            standalone = (web / "pudo_v0_standalone.html").read_text(encoding="utf-8")
             self.assertIn("const PUDO=", standalone)
             self.assertNotIn('<script src="pudo_v0_data.js"></script>', standalone)
             embedded = re.search(r"const PUDO=(.*?);\s*const PUDO_META=", standalone, re.S)
@@ -187,18 +187,18 @@ class WorkflowTests(unittest.TestCase):
             data, _ = write_fixture(root)
             (data / "tgis").mkdir()
             for name in ("A064_P_signs.geojson", "A054_P_text_marks.geojson"):
-                (data / "tgis" / name).write_text(json.dumps(collection()))
+                (data / "tgis" / name).write_text(json.dumps(collection()), encoding="utf-8")
             lon, lat = to_lonlat(-60, 40)
             far_lon, far_lat = to_lonlat(5000, 0)
             (data / "child_protection_zones.json").write_text(json.dumps({"items": [
                 {"trgetFcltyNm": "테스트어린이집", "fcltyKnd": "어린이집", "longitude": str(lon), "latitude": str(lat)},
                 {"trgetFcltyNm": "먼유치원", "fcltyKnd": "유치원", "longitude": str(far_lon), "latitude": str(far_lat)},
-            ]}, ensure_ascii=False))
+            ]}, ensure_ascii=False), encoding="utf-8")
             ring = [to_lonlat(x, y) for x, y in [(-5, -120), (5, -120), (5, 120), (-5, 120), (-5, -120)]]
             (data / "vworld_upis_roads_gangnam.geojson").write_text(json.dumps(collection(
                 feature("Polygon", [ring], grad_se="소로", road_ty="2", dgm_nm="소로2류"),
                 feature("Polygon", [ring], grad_se="", road_ty="", dgm_nm="기타도로시설"),
-            ), ensure_ascii=False))
+            ), ensure_ascii=False), encoding="utf-8")
             loaded = load_map_data(data, root / "sv_out")
             self.assertEqual([name for _, name in loaded.schools], ["테스트어린이집 (어린이집)"])
             self.assertIsNone(loaded.child_zone)                       # 표지·노면표시 근거 없음
@@ -212,7 +212,7 @@ class WorkflowTests(unittest.TestCase):
             result = collection()
             outputs = write_results(result, root / "data", root / "web")
             self.assertEqual({path.name for path in outputs}, {"pudo_v0.geojson", "pudo_v0_data.js"})
-            self.assertEqual(json.loads(outputs[0].read_text()), result)
+            self.assertEqual(json.loads(outputs[0].read_text(encoding="utf-8")), result)
 
     def test_missing_inputs_are_explained_before_writing(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -246,7 +246,7 @@ class WorkflowTests(unittest.TestCase):
                  patch.object(mapillary, "collect_coverage", return_value=[]) as collect:
                 mapillary.main(["--out", str(output)])
             collect.assert_called_once_with("MLY|test")
-            self.assertEqual(json.loads(output.read_text()), collection())
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")), collection())
 
 
 class BusStopSourceTests(unittest.TestCase):
@@ -259,7 +259,7 @@ class BusStopSourceTests(unittest.TestCase):
             self.assertEqual(len(_bus_stops(data, layers)), 1)          # 최신 파일이 없으면 스냅샷
             (data / "seoul_bus_stops.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": [
                 {"type": "Feature", "geometry": {"type": "Point", "coordinates": [CENTER_LON + 0.001 * i, CENTER_LAT]},
-                 "properties": {}} for i in range(3)]}))
+                 "properties": {}} for i in range(3)]}), encoding="utf-8")
             self.assertEqual(len(_bus_stops(data, layers)), 3)          # 있으면 최신 파일만
 
 
