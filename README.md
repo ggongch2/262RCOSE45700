@@ -126,6 +126,7 @@ python -m pudo candidates   # → data/candidates_v1.geojson
 python -m pudo prepare      # 준비: 후보별 측정값 → data/prepared/ (판정 없음)
 python -m pudo pipeline     # 기본 조건 판정 → data/pudo_v0.geojson, web/pudo_v0_data.js, 단독 데모 HTML
 python -m pudo serve        # 담당자 화면: 조건을 바꿔 가며 판정 (127.0.0.1 전용)
+python -m pudo evaluate     # 정답 지점(카카오 가능 지점)과 판정 비교 (성능 평가)
 ```
 
 처리는 세 단계로 나뉩니다. **수집**(`download`)은 원본을 받고, **준비**(`candidates`, `prepare`)는 후보 위치와 후보별 측정값(시설까지 거리, 보호구역 안/밖, 차로·폭 등)을 구하며, **판정**(`pipeline`)은 측정값에 기준값(`pudo/config.py`의 `TH`)과 규칙을 적용합니다. 준비는 기준값을 쓰지 않고, 데이터에 없는 값은 가정하지 않고 모름으로 둡니다. `pipeline`·`server`는 측정값이 없거나, 입력보다 오래되었거나, 측정 코드가 바뀌었을 때 준비를 다시 하며 이때 후보 목록(`candidates_v1.geojson`)도 새로 만듭니다.
@@ -146,6 +147,20 @@ python -m pudo mapillary
 
 Google은 기본적으로 메타데이터만 조회합니다. 이미지를 요청하려면 `--fetch-images`를 명시합니다. 결과는 기본적으로 저장소의 `sv_out/`에 저장하며 `--out`으로 변경할 수 있습니다. Mapillary의 `--out`은 GeoJSON 파일 경로를 받습니다.
 
+### 성능 평가
+
+`python -m pudo evaluate`는 `data/kakao_ok_points.geojson`(카카오에서 승하차 가능으로 뽑아 로드뷰로 검증한 지점, 팀 드라이브)을 정답으로 두고 기본 조건 판정과 비교합니다. 정답 지점마다 점 7m·선 5m 안의 후보를 좌표로 다시 찾으므로, 후보를 새로 만들어 ID가 바뀌어도 평가할 수 있습니다. 분석 구역(반경 500m) 밖 지점은 따로 셉니다.
+
+- 가능으로 찾은 지점 비율, 가능 또는 확인 필요(운영자 검토로 찾을 수 있음) 비율
+- 사용자가 로드뷰로 가능 확인한 후보(`user_check`)의 판정 분포
+- 불가 지점을 막은 규칙, 규칙을 하나씩 더 끄면 바뀌는 결과
+
+```bash
+python -m pudo evaluate                          # 보고서를 화면에 출력
+python -m pudo evaluate --rules-off H5 --out eval.md   # H5를 끈 조건으로 평가하고 Markdown 저장
+python -m pudo evaluate --reference my_points.geojson  # 같은 형식의 다른 정답 파일
+```
+
 기존 `python scripts/make_candidates.py`, `python scripts/pipeline_v0.py`, `python scripts/streetview_fetch.py`, `python scripts/mapillary_coverage.py` 명령도 유지됩니다.
 
 ## 구조
@@ -163,6 +178,7 @@ pudo/             Python 구현
   vision.py       사진 판독 결과 검증과 판정 병합 (모델 호출 없음)
   export.py       GeoJSON·웹 파일 저장과 요약
   pipeline.py     측정값 로딩(필요하면 준비) → 판정 → 출력
+  evaluate.py     정답 지점(카카오 가능 지점)으로 판정 성능 평가
   server.py       담당자 화면 로컬 서버 (화면의 조건 → rules.py 판정 → 결과)
   streetview.py   Google 거리뷰 조회
   mapillary.py    Mapillary 커버리지 조사
@@ -183,7 +199,7 @@ tests/            설정 및 실행 회귀 검증
 
 ## 현재 구현 범위와 검증
 
-지도 기반 후보 생성·판정, 운영자 검토, GeoJSON 내보내기가 구현되어 있습니다. 사진 판독 결과를 받아 판정에 합치는 입력 계약도 구현되어 있습니다. 사진에서 이 결과를 만드는 VLM 판독 단계와 정답셋 평가는 후속 작업입니다. 
+지도 기반 후보 생성·판정, 운영자 검토, GeoJSON 내보내기가 구현되어 있습니다. 사진 판독 결과를 받아 판정에 합치는 입력 계약도 구현되어 있습니다. 사진에서 이 결과를 만드는 VLM 판독 단계는 후속 작업입니다. 정답셋 평가는 카카오 가능 지점 기준으로 `python -m pudo evaluate`에서 합니다(위 [성능 평가](#성능-평가)). 
 
 교차로(H1)는 도로교통법 제32조 1·2호대로 교차로 안과 교차로 가장자리 5m를 금지하며, 교차로 면은 1:1000 도로선·차도 폭과 표준노드링크 교차로 점으로 만든 근사값입니다. 안전지대(H7)는 정밀도로지도와 1:1000 안전지대 면을 함께 봅니다. 어린이보호구역(H6, 제32조 8호)은 경찰청 보호구역 경계(`data/child_zones_police.json`)로 판정하며, 경계 7m 안과 T-GIS 표지와 어긋나는 곳은 확인 필요로 둡니다. 경계 파일이 없으면 T-GIS 표지(시작·해제)와 노면 문자표시로 도로 구간을 복원한 추정값을, T-GIS 파일도 없으면 학교 반경 300m 규칙을 씁니다. 공공데이터포털 어린이보호구역 지정 시설 목록이 있으면 시설 주변 도로를 표지 근거 없는 지정 시설 주변으로 보고 확인 필요로 둡니다. 규제선(H5)은 그 지점을 덮는 가장 최신 자료 하나(정밀도로지도 → 2023 서울시 차선 목록 → 2021 서울시 선 순서)로 판단합니다. 택시승강장(H8)은 서울시 택시승차대 목록(`data/taxi_stands.xlsx`)의 승차대에서 같은 쪽 도로를 따라 택시 1대(6m) 안을 불가, 2대(12m) 안을 확인 필요로 둡니다(정차 구간 길이는 자료에 없음). 통과 폭(P1)은 1:1000 수치지형도(`data/map1000/`)의 차도 폭(도로폭 − 보도 폭)을 먼저 보고(일방 5.5m, 양방 8.5m 이상), 차도 폭을 모를 때만 차로 수(편도 2차로 이상·일방통행)로 판단하며, 없는 곳은 정밀도로지도·OSM 차로 수와 지적도 폭·도시계획시설 도로 등급의 법정 최소 폭을 씁니다. 보도(A1)는 1:1000 보도 면을 근거로 보여 주되 확정은 사진(로드뷰)으로 합니다. 보호구역 구간 안은 항상 불가입니다. 차로 수와 보도는 자료가 없으면 가정하지 않고 모름(확인 필요)으로 둡니다. 임계값은 `pudo/config.py`의 `TH`에서 관리합니다.
 
