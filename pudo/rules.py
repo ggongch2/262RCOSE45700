@@ -11,9 +11,10 @@ from .vision import apply_observations, validate_confidence_threshold
 
 RULE_NAMES = {
     "H1": "교차로", "H2": "횡단보도", "H3": "정류장", "H4": "소화전", "H5": "규제선·전용차로",
-    "H6": "어린이보호구역", "H7": "안전지대", "H8": "택시승강장", "P1": "통과 폭·차로", "A1": "보도", "A2": "차도 끝 접근 막힘(사진)",
+    "H6": "어린이보호구역", "H7": "안전지대", "H8": "택시승강장", "H9": "이면도로", "P1": "통과 폭·차로", "A1": "보도", "A2": "차도 끝 접근 막힘(사진)",
     "V0": "사진 대응", "V1": "사진 규제선", "V2": "공사(사진)", "V3": "일시적 점유(사진)",
 }
+SIDE_ROAD_CLASSES = ("대로", "로", "길")   # 1:1000 도로명 끝 글자 구분 (candidates.road_class)
 
 
 def _within(distance, limit):
@@ -147,6 +148,20 @@ def _checks(m, th):
         curb = h5("황색점선 (주차금지, 정차 가능, 2021 서울시)", True, False, "yellow_dashed")
     else:
         curb = h5("규제선 없음 (2021 서울시 자료)", True, True, "unknown")
+
+    # ① 운영 — 이면도로 (멘토링 2026-11-06·11-20: 자율주행은 대로변만 운행, 이면도로는 폭과 상관없이 PUDO 제외).
+    # 이면도로는 도로명주소법 시행령 제6조 구분의 '길'(대로·로가 아닌 도로)로 봅니다. 도로명이 없으면 확인 필요.
+    # 1:1000 도로명 구분이 아닌 값(예전 OSM 유형 등)은 판단하지 않습니다.
+    road_type = m["road"]["type"]
+    if road_type in SIDE_ROAD_CLASSES:
+        side_road = road_type == "길"
+        checks.append(dict(item="H9 이면도로", value=f"{m['road']['name']} ({road_type})", threshold="대로·로 (이면도로 아님)",
+                           **{"pass": not side_road}, estimated=False))
+        if side_road:
+            fails.append(f"H9 이면도로 ({m['road']['name']}, 도로명 '길')")
+    elif road_type == "이름 없음":
+        checks.append(dict(item="H9 이면도로", value="도로명 없음", threshold="대로·로 (이면도로 아님)", **{"pass": None}, estimated=False))
+        needs.append("H9 도로명 없음 → 이면도로인지 확인")
 
     # ② 물리 — 잔여 차로 / 통과 폭
     lanes, oneway, lane_source = m["lanes"]["value"], m["road"]["oneway"], m["lanes"]["source"]
