@@ -16,6 +16,7 @@ from shapely.geometry import Point, Polygon, shape
 
 from .config import CONTINUATION_TURN_DEG, RADIUS_M, require_files
 from .geo import to_lonlat, to_meters
+from .download import VWORLD_PLACE_FILE   # python -m pudo download 가 VWorld 키로 수집
 from .poi import BUILDING_SIDE_M, CURB_PROBE_M, OSM_POI_FILE, SEARCH_M, PoiIndex
 from .zones import build_child_zone, map1000_edges, zone_evidence
 
@@ -489,10 +490,49 @@ def _bus_stops(data_dir, layers):
 
 SBIZ_DIR = "raw/sbiz"
 SBIZ_SEOUL_CSV = "소상공인시장진흥공단_상가(상권)정보_서울_*.csv"
+# 길에서 간판으로 찾기 어려운 업종 (위층 사무실·학원·병원). 임의 목록이라 결과를 보고 조정합니다.
+SHOP_HIDDEN_KINDS = {"과학·기술", "부동산", "시설관리·임대", "교육"}
+SHOP_KEEP_HEALTH = {"약국"}   # 보건의료 중 1층에 많은 업종만 남김
+
+# 도로명주소에 '건물'로 등록됐지만 이름 기준점이 될 수 없는 것: 가로판매대·구두수선대·노점·가로분식점(용도 90001)과 부속시설.
+JUNK_BUILDING_TYPES = {"90001", "90002"}   # 90002도 반경 안은 구두수선대뿐
+JUNK_BUILDING_NAME = re.compile(r"창고|재활용센터|수위실|기계실|관리실|경비실|주차장$")
+JUNK_SHOP_NAME = re.compile(r"가판|노점|구두수선")   # 상가 자료에도 보도 가판대가 점포로 들어 있음
+
+
+def _junk_building(row):
+    return row["BDTYP_CD"] in JUNK_BUILDING_TYPES
+
+
+def _building_name(row):
+    """사람이 찾아갈 수 있는 건물 이름. 가판대·부속시설이면 빈 문자열."""
+    if _junk_building(row):
+        return ""
+    name = (row["BULD_NM"] or row["POS_BUL_NM"]).strip()
+    return "" if JUNK_BUILDING_NAME.search(name) else name
+
+
+# 길에서 간판이 안 보이는 업소: 오피스텔 공유숙박(펜션으로 등록), 건물 안 구내식당, 무도 유흥 주점
+SHOP_HIDDEN_SUBKINDS = {"펜션", "구내식당", "무도 유흥 주점"}
+
+
+def _shop_name(name, branch):
+    """상가 CSV는 상호명·지점명이 엉뚱한 곳에서 끊긴 행이 있어 고쳐 붙입니다.
+    '커먼위켄드강'+'남지점' → '커먼위켄드 강남지점', '빽다방CGV점'+'강남역'·'공차강남역점'+'코리아' → 지점명을 뗌."""
+    if not branch or branch in name:
+        return name
+    if len(branch) == 3 and branch.endswith("지점") and len(name) > 1:
+        return f"{name[:-1]} {name[-1]}{branch}"
+    if not branch.endswith("점"):
+        return name
+    return f"{name} {branch}"
 
 
 def _shop_anchors(folder):
-    """최신 서울 상가 CSV에서 강남역 반경 안의 점포를 읽습니다."""
+    """최신 서울 상가 CSV에서 강남역 반경 안의 점포를 읽습니다.
+
+    상가 좌표는 가게 위치가 아니라 건물 대표점이라, 건물관리번호(도로명주소 BD_MGT_SN)를 함께 넘겨
+    화면에서는 도로 쪽 건물에 든 가게로 찾습니다 (PoiIndex._building_side)."""
     path = max(folder.glob(SBIZ_SEOUL_CSV), default=None)
     if path is None:
         return
@@ -510,14 +550,86 @@ def _shop_anchors(folder):
                 continue
             if not math.hypot(*xy) <= RADIUS_M:
                 continue
+            kind, sub = (row.get("상권업종대분류명") or "").strip(), (row.get("상권업종소분류명") or "").strip()
+            if (kind in SHOP_HIDDEN_KINDS or sub in SHOP_HIDDEN_SUBKINDS
+                    or (kind == "보건의료" and sub not in SHOP_KEEP_HEALTH) or JUNK_SHOP_NAME.search(name)):
+                continue
             branch = (row.get("지점명") or "").strip()
-            if branch and branch not in name:
-                name = f"{name} {branch}"
-            yield name, Point(xy), {
+            name = _shop_name(name, branch)
+            details = {
                 "kind": "shop",
                 "address": (row.get("도로명주소") or "").strip(),
                 "floor": (row.get("층정보") or "").strip(),
+                "category": sub or kind,
+                "chain": bool(branch),
             }
+            if (row.get("건물관리번호") or "").strip():
+                details["building"] = row["건물관리번호"].strip()
+            yield name, Point(xy), details
+
+
+# VWorld 장소 중 이름 기준점으로 쓰는 것: 은행 지점, 관공서, 사옥·본사. 일반 가게는 상가 CSV(층 정보 있음)로 대신합니다.
+PLACE_BANK = re.compile(r"^은행( >|및저축기관 >)")
+PLACE_PUBLIC = re.compile(r"^(공공기관|공공도서관|지방행정기관( > 동행정복지센터)?$|중앙행정기관 > (경찰청|국세청|우정사업본부))")
+PLACE_CORPORATE = re.compile(r"(사옥|본사)(입구)?$")
+# 같은 기관이 여러 이름으로 들어 있어(IBK기업은행·기업은행·중소기업은행, '강남서부지사'·'국민건강보험공단강남서부지사')
+# 기관명으로 묶습니다. 관공서는 지역명 앞부분을 기관명으로 봅니다.
+PLACE_ALIAS = {"IBK기업은행": "기업은행", "중소기업은행": "기업은행", "KEB하나은행": "하나은행", "KB국민은행": "국민은행"}
+PLACE_AREA = re.compile(r"^(.+?)\s*(강남|역삼|서초|논현|테헤란로|동부|서부|남부|북부|중부)")
+# 앞부분이 지명뿐이면 기관명이 아닙니다(서울강남분원 → '서울'로 쪼개면 한 건물의 다른 기관이 하나로 묶임).
+PLACE_NOT_ORG = {"서울", "강남", "역삼", "서초", "논현", "테헤란로"}
+# 은행 지점으로 분류됐지만 사람이 찾아가는 곳이 아닌 시설(예: 한국산업은행 영동합숙소)
+PLACE_JUNK = re.compile(r"합숙소|연수원|기숙사")
+
+
+def _place_org(name, brand=None):
+    """(기관명, 보기 좋은 이름). 예: 국민건강보험공단강남서부지사 → (국민건강보험공단, 국민건강보험공단 강남서부지사)"""
+    if brand:
+        return PLACE_ALIAS.get(brand, brand), name
+    match = PLACE_AREA.match(name)
+    if not match or match.group(1).strip() in PLACE_NOT_ORG:
+        return PLACE_ALIAS.get(name, name), name
+    org = match.group(1).strip()
+    pretty = name if name[len(match.group(1)):].startswith(" ") else f"{org} {name[len(match.group(1)):]}"
+    return PLACE_ALIAS.get(org, org), pretty
+
+
+def _place_anchors(path):
+    """VWorld 장소 검색 결과에서 은행·관공서·사옥 이름을 읽습니다. 좌표는 대개 건물 안 대표점입니다."""
+    if not path.is_file():
+        return
+    # 같은 지점이 두 자료(주소 있는 '은행및저축기관', 주소 없는 '은행')에 좌표가 다르게 들어 있기도 해서
+    # (신한은행 강남역금융센터는 60m 떨어진 곳에 한 번 더 있음) 주소 없는 쪽은 같은 이름이 주소와 함께 있으면 버립니다.
+    found = {}   # (이름, 좌표) → (주소 있음, 이름, 점, 정보)
+    for item in read_json(path)["items"]:
+        title, category = item.get("title", "").strip(), item.get("category", "")
+        if PLACE_JUNK.search(title):
+            continue
+        if PLACE_BANK.search(category):
+            brand = category.rsplit(" > ", 1)[-1]
+            org, name = _place_org(title if brand in title else f"{brand} {title}", brand)
+            kind = "bank"
+        elif PLACE_PUBLIC.search(category):
+            org, name = _place_org(title)
+            kind = "bank" if org.endswith("은행") else "public"
+        elif PLACE_CORPORATE.search(title):
+            org, name = _place_org(re.sub(r"입구$", "", title))
+            kind = "corporate"
+        else:
+            continue
+        try:
+            xy = to_meters(float(item["point"]["x"]), float(item["point"]["y"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not name or math.hypot(*xy) > RADIUS_M + SEARCH_M:
+            continue
+        has_address = bool((item.get("address") or {}).get("road"))
+        found.setdefault((name, round(xy[0]), round(xy[1])), (has_address, name, Point(xy), {
+            "kind": "place", "category": category, "place_kind": kind, "org": org}))
+    addressed = {re.sub(r"\s|지점$", "", name) for has_address, name, _, _ in found.values() if has_address}
+    for has_address, name, point, details in found.values():
+        if has_address or re.sub(r"\s|지점$", "", name) not in addressed:
+            yield name, point, details
 
 
 JUSO_DIR = "raw/juso"
@@ -551,8 +663,10 @@ def _juso_anchors(folder):
                 building = buildings.get((row["SIG_CD"], row["BUL_MAN_NO"]))
                 if building is None:
                     continue
+                if _junk_building(building):
+                    continue
                 point = Point(xy)
-                name = (building["BULD_NM"] or building["POS_BUL_NM"]).strip()
+                name = _building_name(building)
                 if name:
                     yield 3, name, point
                 road = roads.get((building["RDS_SIG_CD"], building["RN_CD"]))
@@ -564,7 +678,8 @@ def _juso_anchors(folder):
 
 
 def _juso_building_boundaries(folder):
-    """이름이 있는 도로명주소 건물의 외곽선. 출입구가 등록되지 않은 건물도 포함합니다."""
+    """(이름, 외곽선, 건물관리번호). 출입구가 등록되지 않은 건물도 포함합니다.
+    이름 없는 건물도 상가가 들어 있을 수 있어 넘기고, 가판대·부속시설은 뺍니다."""
     import shapefile
     from pyproj import Transformer
 
@@ -580,16 +695,19 @@ def _juso_building_boundaries(folder):
         if not path.with_suffix(".dbf").is_file():
             continue
         with shapefile.Reader(str(path), encoding="cp949") as reader:
-            for item in reader.iterShapeRecords(bbox=bbox, fields=["BULD_NM", "POS_BUL_NM"]):
-                name = item.record["BULD_NM"].strip() or item.record["POS_BUL_NM"].strip()
-                if not name or not item.shape.points:
+            for item in reader.iterShapeRecords(bbox=bbox, fields=["BULD_NM", "POS_BUL_NM", "BDTYP_CD", "BD_MGT_SN"]):
+                row = item.record
+                if _junk_building(row) or not item.shape.points:
+                    continue
+                name = _building_name(row)
+                if not name and JUNK_BUILDING_NAME.search((row["BULD_NM"] or row["POS_BUL_NM"]).strip()):
                     continue
                 # 단일 링은 원본의 방향과 관계없이 건물 외곽으로 해석합니다.
                 footprint = (Polygon(item.shape.points) if len(item.shape.parts) == 1
                              else shape(item.shape.__geo_interface__))
                 for part in shapely.get_parts(shapely.make_valid(footprint)):
                     if part.geom_type == "Polygon" and not part.is_empty:
-                        yield name, shapely.transform(part.exterior, to_local)
+                        yield name, shapely.transform(part.exterior, to_local), row["BD_MGT_SN"]
 
 
 LANE_2023_FILE = "tgis/lane_facilities_2023.xlsx"   # 서울시 차선시설물현황 (OA-15537 차선시설물현황_0724.xlsx, 2023-07)
@@ -721,7 +839,8 @@ def load_map_data(data_dir, sv_dir):
         poi_index=(
             PoiIndex(map1000, layers, buses, named_junctions, _juso_anchors(data_dir / JUSO_DIR), osm_pois,
                      building_boundaries=_juso_building_boundaries(data_dir / JUSO_DIR),
-                     shops=_shop_anchors(data_dir / SBIZ_DIR))
+                     shops=_shop_anchors(data_dir / SBIZ_DIR),
+                     places=_place_anchors(data_dir / VWORLD_PLACE_FILE))
             if map1000 is not None else None
         ),
         intersections=junctions,

@@ -16,7 +16,13 @@ from .config import CENTER_LAT, CENTER_LON, DATA_DIR, DRIVABLE, ROOT, api_key
 from .geo import CX, CY
 from .poi import OSM_POI_FILE
 
+VWORLD_PLACE_FILE = "raw/vworld_place/vworld_places_gangnam.json"
+
 VWORLD_DATA = "https://api.vworld.kr/req/data"
+VWORLD_SEARCH = "https://api.vworld.kr/req/search"
+# VWorld 장소 검색은 검색어가 필수라, 은행·관공서·사옥과 일반 이름에 흔한 말로 여러 번 검색해 합칩니다.
+PLACE_QUERIES = ("강남", "역삼", "서초", "은행", "센터", "타워", "빌딩", "사옥", "본사", "주민센터", "공단", "플라자",
+                 "우체국", "입구", "점", "세무서", "경찰", "파출소", "지구대", "공사", "협회", "재단", "회관")
 VWORLD_WFS = "https://api.vworld.kr/req/wfs"
 OVERPASS = "https://overpass-api.de/api/interpreter"
 CHILD_ZONE_API = "https://api.data.go.kr/openapi/tn_pubr_public_child_prtc_zn_api"   # 공공데이터포털 15012891
@@ -219,6 +225,29 @@ def fetch_poi(bbox):
     return result
 
 
+def fetch_vworld_places(key, bbox):
+    """VWorld 장소(POI) 검색 결과를 bbox 안에서 모읍니다. 은행 지점·관공서·사옥 이름 기준점에 씁니다."""
+    items = {}
+    for query in PLACE_QUERIES:
+        page = 1
+        while True:
+            response = request_json(VWORLD_SEARCH, {
+                "service": "search", "request": "search", "version": "2.0", "crs": "EPSG:4326", "size": 1000,
+                "page": page, "query": query, "type": "place", "format": "json", "key": key, "bbox": ",".join(map(str, bbox))})
+            body = response.get("response", {})
+            if body.get("status") not in ("OK", "NOT_FOUND"):
+                raise DownloadError(f"VWorld 장소 검색 실패: {query} {body.get('status')}")
+            found = (body.get("result") or {}).get("items", [])
+            items.update((item["id"], item) for item in found)
+            if not found or page * 1000 >= int(body.get("record", {}).get("total") or 0):
+                break
+            page += 1
+    if not items:
+        raise DownloadError("VWorld 장소 검색 결과가 비어 있습니다.")
+    return {"source": "VWorld 검색 API type=place", "bbox": bbox, "queries": list(PLACE_QUERIES),
+            "fetched": datetime.now(timezone.utc).date().isoformat(), "items": list(items.values())}
+
+
 def prepare_roads(response):
     """후보 생성 대상 차도만 남깁니다. 보행로 접속부는 차량 교차로에 포함하지 않습니다."""
     elements = response.get("elements", [])
@@ -405,6 +434,7 @@ def main(argv=None):
         ("vworld_upis_roads_gangnam.geojson", "download", VWORLD_DATA, lambda: fetch_upis_roads(key, bbox)),
         ("vworld_moct_nodes_gangnam.geojson", "download", VWORLD_DATA, lambda: fetch_moct_nodes(key, bbox)),
         ("seoul_bus_stops.geojson", "download", SEOUL_DATASET.format(BUS_STOP_DATASET), lambda: fetch_bus_stops(bbox)),
+        (VWORLD_PLACE_FILE, "download", VWORLD_SEARCH, lambda: fetch_vworld_places(key, bbox)),
     ] + [
         (filename, "download", SEOUL_DATASET.format(dataset), lambda d=dataset, p=prefix, m=member: fetch_tgis(d, p, m, bbox))
         for filename, (dataset, prefix, member) in TGIS_LAYERS.items()
