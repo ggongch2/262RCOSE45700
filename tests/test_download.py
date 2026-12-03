@@ -94,7 +94,7 @@ class DownloadTests(unittest.TestCase):
         layers = {name: download.collection([point(name)]) for name in download.REQUIRED_LAYERS}
         with tempfile.TemporaryDirectory() as temp:
             preview = Path(temp) / "preview.html"
-            preview.write_text('<script>const DATA=' + json.dumps(layers) + ';throw "must not execute";</script>')
+            preview.write_text('<script>const DATA=' + json.dumps(layers) + ';throw "must not execute";</script>', encoding="utf-8")
             self.assertEqual(download.restore_layers(preview), layers)
 
 

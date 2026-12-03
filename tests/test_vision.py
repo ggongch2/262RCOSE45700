@@ -71,7 +71,7 @@ class PhotoContractTests(unittest.TestCase):
     def test_invalid_json_has_a_contract_error(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "photo.json"
-            path.write_text("this is not JSON")
+            path.write_text("this is not JSON", encoding="utf-8")
             with self.assertRaises(PhotoContractError):
                 load_assessments(path)
 
