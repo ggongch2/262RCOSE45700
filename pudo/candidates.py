@@ -1,7 +1,7 @@
 """후보점 생성 (카카오 안내 p.18 1단계). data/map1000/(1:1000 수치지형도)으로 만든다.
 
   - 1:1000 도로중심선을 15m 간격으로 샘플링하고, 중심선에서 직각으로 차도 면(도로경계 - 보도)의 끝(차도 끝)을 찾는다.
-  - 후보 = 차도 끝에서 1.5m 안쪽(차 중심). 양방향은 양쪽, 일방통행은 OSM 진행 방향 우측(방향을 모르면 양쪽).
+  - 후보 = 차도 끝에서 1.5m 안쪽(차 중심). 차도 끝까지 3m가 안 되는 좁은 길은 그 절반 지점(좌우 후보가 중심선 한 점에 겹치지 않게). 양방향은 양쪽, 일방통행은 OSM 진행 방향 우측(방향을 모르면 양쪽).
   - 차도 면이 없는 좁은 길(1:1000은 중심선만 그림)은 적힌 도로폭의 절반을 차도 끝으로 본다.
   - 교차로 안처럼 차도 끝을 찾지 못하면 후보를 만들지 않는다.
   - 차도 가운데 섬(중앙 버스승강장처럼 보도로 그려졌지만 사방이 차도인 면)은 차도 끝으로 보지 않고 건너간다.
@@ -49,6 +49,12 @@ def road_class(name):
         if name.endswith(suffix):
             return suffix
     return "기타"
+
+
+def stop_offset(curb):
+    """중심선에서 후보(차 중심)까지 거리. 차도 끝에서 1.5m 안쪽이되, 좁은 길은 중심선과 차도 끝의 가운데.
+    1.5m를 그대로 빼면 차도 끝까지 1.5m 이하인 골목은 0이 되어 좌우 후보가 중심선 한 점에 겹칩니다."""
+    return max(curb - CURB_INSET_M, curb / 2)
 
 
 def _bearing(a, b):
@@ -138,9 +144,13 @@ def _from_map1000(folder, osm_path):
                 if curb is None:
                     skipped += 1
                     continue
-                off = max(0.0, curb - CURB_INSET_M)
+                off = stop_offset(curb)
                 hx, hy = center.x + math.sin(math.radians(heading)) * off, center.y + math.cos(math.radians(heading)) * off
-                if math.hypot(hx, hy) > RADIUS:
+                # 반경 안팎은 예전 위치(차도 끝 1.5m 안쪽, 최소 0)로 판단합니다. 좁은 길 위치만 바꾸고
+                # 후보 목록·번호(P0001…)는 그대로 둬야 저장된 사진 판독·검토 기록이 같은 후보를 가리킵니다.
+                legacy = max(0.0, curb - CURB_INSET_M)
+                if math.hypot(center.x + math.sin(math.radians(heading)) * legacy,
+                              center.y + math.cos(math.radians(heading)) * legacy) > RADIUS:
                     continue
                 per_direction = None if total is None else (total if oneway else total // 2)
                 road_type = road_class(name)
