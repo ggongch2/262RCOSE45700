@@ -11,6 +11,7 @@ WEB_DIR = ROOT / "web"
 SV_DIR = ROOT / "sv_out"
 
 API_KEY_NAMES = {
+    "kakao": ("KAKAO_MAPS_JS_KEY", "kakao_js_key"),          # 정차 판독(--vlm) 로드뷰 캡처
     "google": ("GOOGLE_MAPS_KEY", "google_api"),
     "mapillary": ("MLY_TOKEN", "mapillary_api"),
     "vworld": ("VWORLD_API_KEY", "vworld_api"),

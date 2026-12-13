@@ -61,6 +61,59 @@
   #busy { font-size:12px; color:var(--accent); }
   .idlabel.hit { background:#fff6c2; border:2px solid #000; border-radius:3px; padding:0 3px; font-size:13px; font-weight:600; white-space:nowrap; box-shadow:none; }
   #fFind.miss { border:2px solid var(--ng); }
+
+  /* 로드뷰 정차 판독 (서버를 --vlm으로 실행했을 때만 보임) */
+  :root { --panel:#fff; --accent-soft:#eff6ff; --shadow:0 1px 2px rgba(15,23,42,.06), 0 2px 8px rgba(15,23,42,.05); }
+  section.note { background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); padding:12px 14px; }
+  section.note h3 { margin:0 0 6px; font-size:14px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  section.note img { border-radius:8px; background:#000; }
+  /* 로드뷰 정차 판독 */
+  .rv-head { display:flex; align-items:center; justify-content:space-between; gap:8px 12px; }
+  .rv-head h3 { margin:0 !important; font-size:15px !important; }
+  .rv-head .rv-when { display:block; font-size:12px; color:var(--muted); font-weight:400; margin-top:2px; }
+  .rv-head button { flex:none; }
+  button.ghost { background:var(--panel) !important; color:var(--accent) !important; border:1px solid #bfdbfe !important; font-weight:600; padding:5px 12px; }
+  button.ghost:hover:not(:disabled) { background:var(--accent-soft) !important; }
+  .rv-status { margin:8px 0 0; font-size:12.5px; color:var(--accent); }
+  .rv-status.err { color:var(--ng); }
+  .verdict { border-radius:12px; padding:14px; margin:12px 0 4px; background:#f8fafc; border:1px solid var(--line); }
+  .verdict.ok { background:#f0fdf4; border-color:#bbf7d0; }
+  .verdict.ng { background:#fef2f2; border-color:#fecaca; }
+  .verdict.chk { background:#fffbeb; border-color:#fde68a; }
+  .verdict .v-label { font-size:11.5px; color:var(--muted); font-weight:600; letter-spacing:.02em; }
+  .verdict .v-big { display:block; font-size:20px; font-weight:800; line-height:1.25; }
+  .verdict.ok .v-big { color:#15803d; } .verdict.ng .v-big { color:#b91c1c; } .verdict.chk .v-big { color:#b45309; }
+  .verdict .v-reason { margin:4px 0 0; font-size:13px; line-height:1.55; color:#374151; }
+  .verdict ul { margin:6px 0 0; padding-left:18px; font-size:12.5px; color:#374151; }
+  .verdict li + li { margin-top:4px; }
+  .verdict details { margin-top:6px; }
+  section.note details > summary { list-style:none; display:flex; align-items:center; gap:4px; }
+  section.note details > summary::-webkit-details-marker { display:none; }
+  section.note details > summary::after { content:''; width:6px; height:6px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg) translateY(-2px); margin-left:6px; transition:transform .15s; }
+  section.note details[open] > summary::after { transform:rotate(-135deg) translateY(-1px); }
+  .verdict details > summary { list-style:none; display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; color:var(--muted); padding:2px 0; }
+  .verdict details > summary::-webkit-details-marker { display:none; }
+  .verdict details > summary::after { content:''; width:6px; height:6px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg) translateY(-2px); margin-left:4px; transition:transform .15s; }
+  .verdict details[open] > summary::after { transform:rotate(-135deg) translateY(-1px); }
+  .verdict details > summary:hover { color:var(--fg); }
+  .rv-sub { font-size:12.5px; font-weight:700; color:#374151; margin:14px 0 6px; }
+  .steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .step { display:grid; grid-template-columns:24px minmax(0,1fr); gap:2px 10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+  .step .num { grid-row:span 2; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:700; color:#fff; background:#9ca3af; }
+  .step.pass .num { background:var(--ok); } .step.fail .num { background:var(--ng); } .step.unknown .num { background:var(--chk); }
+  .step .s-top { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; min-width:0; }
+  .step .s-label { font-weight:600; font-size:13px; }
+  .step .s-val { font-size:12px; padding:0 8px; border-radius:999px; background:var(--soft); line-height:20px; }
+  .step .s-status { margin-left:auto; font-size:12px; font-weight:700; color:var(--muted); }
+  .step.pass .s-status { color:var(--ok); } .step.fail .s-status { color:var(--ng); } .step.unknown .s-status { color:#b45309; }
+  .step .s-ev { font-size:12.5px; color:var(--muted); line-height:1.5; word-break:keep-all; overflow-wrap:anywhere; }
+  .rv-facts { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; }
+  .rv-facts span { font-size:12px; background:var(--soft); border-radius:6px; padding:2px 8px; color:#374151; }
+  .rv-photo { border-radius:8px; overflow:hidden; background:#000; }
+  .rv-more { margin-top:12px; border-top:1px solid var(--line); padding-top:6px; }
+  .rv-more > details > summary { color:var(--muted); font-weight:600; }
+  .rv-more .kv { font-size:12px; color:var(--muted); line-height:1.7; word-break:break-all; }
+  .rv-more pre { white-space:pre-wrap; font-size:11px; background:var(--soft); padding:8px; border-radius:6px; max-height:320px; overflow:auto; }
   @media (max-width: 860px) {
     #app { grid-template-columns:1fr; grid-template-rows:auto 55vh auto; }
     #side { border-left:0; border-top:1px solid var(--line); }
@@ -104,7 +157,7 @@ try { off = new Set(JSON.parse(localStorage.getItem('pudo_rules_off') || '[]'));
 // 저장된 결과 파일(현재 조건 HTML 저장)은 만든 조건을 그대로 보여 줍니다.
 if (PUDO_META.rules_off && PUDO_META.rules_off.length) off = new Set(PUDO_META.rules_off);
 // 서버 모드: http로 열고 /api/meta가 응답하면 기준값을 바꿔 서버에서 다시 판정합니다.
-let SERVER = false, DEFAULT_TH = {...(PUDO_META.thresholds || {})}, thresholds = {...DEFAULT_TH};
+let SERVER = false, VLM_ENABLED = false, VLM_INFO = null, DEFAULT_TH = {...(PUDO_META.thresholds || {})}, thresholds = {...DEFAULT_TH};
 const BASE = new Map(PUDO.features.map(f => [f.properties.id, f.properties.verdict]));   // 처음 불러온 판정 (비교 기준)
 const saveOff = () => { try { localStorage.setItem('pudo_rules_off', JSON.stringify([...off])); } catch (e) {} };
 const active = (reason) => !off.has(code(reason));
@@ -209,9 +262,11 @@ async function connectServer() {
     if (!res.ok) return;
     const meta = await res.json();
     SERVER = true; DEFAULT_TH = meta.thresholds; thresholds = {...DEFAULT_TH};
+    VLM_ENABLED = !!meta.vlm; VLM_INFO = meta.vlm_info;
     $('thBox').hidden = false; $('btnHtml').hidden = false;
     drawThresholds();
     if (off.size) refresh();
+    else if (selected) show(selected);
   } catch (e) { /* 서버 없이 연 경우 */ }
 }
 drawRules();
@@ -357,6 +412,234 @@ function poiDetails(f) {
     <div class="muted" id="poiStatus" role="status"></div>`;
 }
 
+// ---------------------------------------------------------------- 로드뷰 정차 판독 (--vlm)
+const photoDrafts = new Map();
+const VERDICT_PILL = {'가능':'ok','불가':'ng','판단 불가':'chk'};
+const STATUS_TEXT = {pass:'통과', fail:'불가', unknown:'미확인', note:'참고'};
+const STATUS_CLS = {pass:'p', fail:'f', unknown:'u', note:'muted'};
+const OBS_TYPE = {metal_railing:'금속 난간', permanent_fence:'고정 펜스', wall:'벽', planter:'화단', bollard:'볼라드', other_fixed:'기타 고정 구조물', temporary_facility:'임시 시설', none:'없음', unknown:'알 수 없음'};
+const OBS_REL = {curb_edge:'차도–보도 사이(연석 위)', inside_sidewalk:'보도 내부', property_boundary:'보도 뒤 건물·대지 경계', background:'무관한 배경', none:'없음', unknown:'불명'};
+const tri = v => v === null || v === undefined ? '확인 못함(null)' : v === true ? '예' : v === false ? '아니오' : String(v);
+// 근거 문장에서 픽셀 좌표 괄호 "(232~636, 1034~1280px)"를 지웁니다 (표시만, 저장값은 그대로).
+const noPx = (t) => String(t ?? '').replace(/\s*\([^()]*\d\s*px\)/g, '');
+const STEP_CLS = {pass:'pass', fail:'fail', unknown:'unknown', note:'note'};
+const fmtWhen = (iso) => { try { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('ko-KR', {month:'long', day:'numeric', hour:'numeric', minute:'2-digit'}); } catch (e) { return ''; } };
+
+function qwenDecisionHtml(d) {
+  if (!d) return '';
+  const fails = d.fail_reasons || [], unv = d.unverified || [], notes = d.notes || [], scene = d.scene_conditions || [];
+  const cls = VERDICT_PILL[d.verdict] || 'chk';
+  const ev = (e) => e ? `<br><span class="muted">${esc(noPx(e))}</span>` : '';
+  return `<div class="verdict ${cls}"><div>
+    <span class="v-label">최종 판정</span><span class="v-big">${esc(d.verdict)}</span>
+    <p class="v-reason">${esc(String(d.reason || '').replace(/^(가능|불가|판단 불가)\s*:\s*/, ''))}</p>
+    ${fails.length ? `<ul>${fails.map(r => `<li><b>${esc(r.reason)}</b>${ev(r.evidence)}</li>`).join('')}</ul>` : ''}
+    ${unv.length ? `<details open><summary>확인하지 못한 조건 ${unv.length}개</summary><ul>${unv.map(r => `<li><b>${esc(r.label)}</b> · ${esc(r.reason)}${ev(r.evidence)}</li>`).join('')}</ul></details>` : ''}
+    ${scene.length ? `<details><summary>촬영 당시 일시 상태 ${scene.length}개 (판정과 무관)</summary><ul>${scene.map(c => `<li>${esc(c.label)}: ${esc(c.note)}${ev(c.evidence)}</li>`).join('')}</ul></details>` : ''}
+    ${notes.length ? `<details><summary>참고 ${notes.length}개</summary><ul>${notes.map(n => `<li>${esc(n.note)}</li>`).join('')}</ul></details>` : ''}
+  </div></div>`;
+}
+
+function stepsHtml(conditions) {
+  if (!conditions || !conditions.length) return '';
+  return `<ol class="steps">${conditions.map((c, i) => {
+    const m = String(c.label || '').match(/^(\d+)\.\s*(.*)$/);
+    const num = m ? m[1] : i + 1, label = m ? m[2] : c.label;
+    return `<li class="step ${STEP_CLS[c.status] || ''}"><span class="num">${esc(num)}</span>
+      <div class="s-top"><span class="s-label">${esc(label)}</span>${c.value != null && c.value !== '' ? `<span class="s-val">${esc(c.value)}</span>` : ''}<span class="s-status">${esc(STATUS_TEXT[c.status] || c.status)}</span></div>
+      ${c.evidence ? `<div class="s-ev">${esc(noPx(c.evidence))}</div>` : '<div></div>'}</li>`; }).join('')}</ol>`;
+}
+
+function rvFacts(rec) {
+  const facts = [];
+  if (rec.distance_m != null) facts.push(`촬영 위치 ↔ 후보 ${esc(rec.distance_m)}m`);
+  if (rec.camera_offset) facts.push(`도로 따라 ${esc(Math.abs(rec.camera_offset.along_road_m).toFixed(1))}m 옆에서 촬영`);
+  if (rec.timing && rec.timing.assessment_s != null) facts.push(`판독 ${esc(Math.round(rec.timing.assessment_s))}초`);
+  if (rec.reading_source === 'manual') facts.push('판독 위치 직접 지정');
+  return facts.length ? `<div class="rv-facts">${facts.map(f => `<span>${f}</span>`).join('')}</div>` : '';
+}
+
+function rvDevInfo(rec, raw) {
+  const v = rec.viewpoint || {}, m = rec.model || {};
+  return `<div class="rv-more"><details><summary>개발용 정보</summary>
+    <div class="kv">모델 ${esc(m.model_id)} · ${esc(m.dtype)} · attn ${esc(m.attn_implementation || '-')}<br>
+      파노라마 ${esc(rec.pano_id)} · pan ${esc(Number(v.pan).toFixed(1))}° / tilt ${esc(Number(v.tilt).toFixed(1))}° / zoom ${esc(v.zoom)}<br>
+      ${esc(rec.generated_at)} · ${esc(rec.schema_version)} · SHA-256 ${esc((rec.image_sha256 || '').slice(0, 16))}…</div>
+    ${rec.assessment_thinking ? `<details><summary>생각 과정${rec.assessment_thinking_cut ? ' (길어서 중간에 끊음)' : ''}</summary><pre>${esc(rec.assessment_thinking)}</pre></details>` : ''}
+    <details><summary>모델 원본 응답</summary><pre>${raw}</pre></details>
+  </details></div>`;
+}
+
+function gisRefHtml(rec) {
+  const g = rec.gis_context;
+  return g ? `<details><summary>GIS 기본 판정 (참고): ${esc(g.verdict)}</summary><ul class="reason">${g.fail_reasons.map(r => `<li>불가: ${esc(r)}</li>`).join('')}${g.check_reasons.map(r => `<li>확인: ${esc(r)}</li>`).join('')}</ul><div class="muted">사진 판정은 GIS 판정을 바꾸지 않습니다.</div></details>` : '';
+}
+
+function qwenOverlay(rec, imageB64, manual, interactive = true, stop = false) {
+  const [W, H] = rec.image_size || [1280, 720];
+  const sb = rec.search && rec.search.valid && rec.search.box ? rec.search.box.map((v, i) => v / 1000 * (i % 2 ? H : W)) : null;
+  const sp = rec.search && rec.search.valid && rec.search.predicted_point ? [rec.search.predicted_point[0] / 1000 * W, rec.search.predicted_point[1] / 1000 * H] : null;
+  const mp = manual ? [manual[0] / 1000 * W, manual[1] / 1000 * H] : null;
+  const t = stop ? null : (rec.target_pixel || null);
+  const kx = t ? t.x / t.width * W : null, ky = t ? t.y / t.height * H : null;
+  const s = rec.reading_pixel || rec.snapped_curb_pixel, r = rec.curb_region_pixel, sr = rec.sidewalk_region_pixel;
+  const svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
+    ${sb ? `<rect x="${sb[0]}" y="${sb[1]}" width="${sb[2]-sb[0]}" height="${sb[3]-sb[1]}" fill="none" stroke="#000" stroke-width="5" stroke-dasharray="14 9"/>
+      <rect x="${sb[0]}" y="${sb[1]}" width="${sb[2]-sb[0]}" height="${sb[3]-sb[1]}" fill="none" stroke="#ffdc00" stroke-width="3" stroke-dasharray="14 9"/>` : ''}
+    ${rec.localization && rec.localization.lifted ? `<circle cx="${rec.localization.model_point[0] / 1000 * W}" cy="${rec.localization.model_point[1] / 1000 * H}" r="7" fill="none" stroke="#000" stroke-width="5"/><circle cx="${rec.localization.model_point[0] / 1000 * W}" cy="${rec.localization.model_point[1] / 1000 * H}" r="7" fill="none" stroke="#bbb" stroke-width="3"/>` : ''}
+    ${mp ? `<circle cx="${mp[0]}" cy="${mp[1]}" r="15" fill="none" stroke="#000" stroke-width="7"/><circle cx="${mp[0]}" cy="${mp[1]}" r="15" fill="none" stroke="#ff2bd6" stroke-width="4"/><circle cx="${mp[0]}" cy="${mp[1]}" r="3" fill="#ff2bd6"/>` : ''}
+    ${t ? `<line x1="${kx}" y1="0" x2="${kx}" y2="${H}" stroke="#e11" stroke-width="2" stroke-dasharray="10 8" opacity=".7"/>
+      <circle cx="${kx}" cy="${ky}" r="14" fill="none" stroke="#e11" stroke-width="4"/>` : ''}
+    ${sr ? `<rect x="${sr[0]}" y="${sr[1]}" width="${sr[2]-sr[0]}" height="${sr[3]-sr[1]}" fill="none" stroke="#00c8ff" stroke-width="2" stroke-dasharray="6 4"/>` : ''}
+    ${r ? `<rect x="${r[0]}" y="${r[1]}" width="${r[2]-r[0]}" height="${r[3]-r[1]}" fill="none" stroke="#000" stroke-width="6"/>
+      <rect x="${r[0]}" y="${r[1]}" width="${r[2]-r[0]}" height="${r[3]-r[1]}" fill="none" stroke="#ff8c00" stroke-width="3"/>` : ''}
+    ${s ? `<rect x="${s[0]-13}" y="${s[1]-13}" width="26" height="26" fill="none" stroke="#000" stroke-width="7"/>
+      <rect x="${s[0]-13}" y="${s[1]-13}" width="26" height="26" fill="none" stroke="#00c8ff" stroke-width="4"/>
+      <line x1="${s[0]-34}" y1="${s[1]}" x2="${s[0]+34}" y2="${s[1]}" stroke="#00c8ff" stroke-width="3"/>
+      <line x1="${s[0]}" y1="${s[1]-34}" x2="${s[0]}" y2="${s[1]+34}" stroke="#00c8ff" stroke-width="3"/>` : ''}
+  </svg>`;
+  const legend = stop ? `<div class="muted"><span style="color:#b39500">▭ 노란 점선</span> 판독 범위 (모델에 넣은 사진에서는 이 밖을 어둡게 처리, 선은 그리지 않음)${sb ? (rec.search.fallback ? ' (' + esc(rec.search.note || '기본 범위') + ')' : '') : ' (계산 불가)'}${imageB64 && interactive ? ' · <span style="color:#d01aa8">◎ 분홍 원</span> 사진을 클릭해 직접 지정한 위치' : ''}</div>` : `<div class="muted"><span style="color:#e11">● 빨간 원·점선</span> 카카오 후보 지리 좌표 마커 (참고 표시만${t ? '' : ' — 이 화면에서는 화면 밖이라 없음'}) ·
+    <span style="color:#b39500">▭ 노란 점선</span> 후보 보도 탐색 범위 (위쪽 끝 = 지평선 바로 아래)${sb ? '' : (rec.search ? ' (계산 불가: ' + esc(rec.search.reason || '') + ')' : ' (이전 기록: 없음)')} ·
+    <span style="color:#0098c2">■ 하늘색 사각형+십자선</span> 판독 지점 (${rec.reading_source === 'manual' ? '직접 지정' : 'Qwen이 찾은 보도'})${s ? '' : ' (찾지 못함 — 표시 없음)'} ·
+    <span style="color:#d97400">▭ 주황색 사각형</span> 바로 앞 연석${imageB64 && interactive ? ' · <span style="color:#d01aa8">◎ 분홍 원</span> 사진을 클릭해 직접 지정한 위치' : ''}</div>`;
+  if (!imageB64) return `<div class="muted">저장된 결과에는 사진이 없습니다. 다시 판독하면 표시됩니다.</div>`;
+  if (!interactive) return `<div class="rv-photo" style="position:relative;width:100%;aspect-ratio:${W}/${H}"><img alt="원본 로드뷰" src="data:image/png;base64,${imageB64}" style="position:absolute;inset:0;width:100%;height:100%">${svg}</div>${legend}`;
+  return `<div id="qwenPhoto" class="rv-photo" title="클릭해서 판독 위치(보도 바닥)를 직접 지정" style="position:relative;width:100%;aspect-ratio:${W}/${H};cursor:crosshair"><img alt="원본 로드뷰" src="data:image/png;base64,${imageB64}" style="position:absolute;inset:0;width:100%;height:100%">${svg}</div>${legend}
+    <div class="muted">판독 위치가 틀렸으면 사진에서 승객이 설 보도 바닥을 클릭한 뒤 아래 버튼을 누르세요. 2차 판독만 다시 합니다.</div>
+    <p><button id="photoManual" ${manual ? '' : 'disabled'}>${manual ? `클릭한 위치 [${manual.map(v => v.toFixed(0)).join(', ')}]로 2차 다시 판독` : '사진을 클릭해 위치를 지정하세요'}</button></p>`;
+}
+
+const BARRIER_ITEM_KO = {hedge_strip: '관목·화단 띠', railing_fence: '난간·펜스', wall: '벽·담장', guardrail: '가드레일'};
+const BARRIER_POS_KO = {blocking: '차도–보도 사이(막음)', behind_sidewalk: '보도 뒤(안 막음)', none: '없음', not_visible: '가려짐'};
+const LINE_MEASURE_KO = {yellow_dashed: '황색 점선', yellow_solid: '황색 실선', yellow_double: '황색 복선', white: '흰색 선', none: '선 없음', null: '확인 못함'};
+function stopCheckHtml(rec, images, manual) {
+  const a = rec.assessment, d = rec.decision;
+  const detail = [];
+  if (a && a.barrier && !(a.barrier.items && Object.keys(a.barrier.items).length) && a.barrier.value === true) detail.push(`연석에 붙은 장애물: <b>${esc(BARRIER_ITEM_KO[(a.barrier.blocking || [])[0]] || '고정 시설')}</b>${a.barrier.opening != null ? ` · 개구부 ${a.barrier.opening ? '있음' : '없음'}` : ''}`);
+  if (a && a.barrier && a.barrier.items && Object.keys(a.barrier.items).length) detail.push(`장애물 종류별: ${Object.entries(a.barrier.items).map(([k, it]) => `${esc(BARRIER_ITEM_KO[k] || k)} <b>${esc(BARRIER_POS_KO[it.value] || it.value)}</b>`).join(' · ')}${a.barrier.opening != null ? ` · 개구부 ${a.barrier.opening ? '있음' : '없음'}` : ''}`);
+  if (rec.curb_line_measure) detail.push(`차선 색 측정: <b>${esc(LINE_MEASURE_KO[rec.curb_line_measure.value] || '판단 보류')}</b> · ${esc(noPx(rec.curb_line_measure.evidence))}${a && a.curb_line && a.curb_line.source === 'color_measure' ? ` · 모델 답(${esc(LINE_MEASURE_KO[a.curb_line.model_value] || a.curb_line.model_value)}) 대신 측정값 사용` : (a && a.curb_line && a.curb_line.measure_agrees ? ' · 모델 답과 같음' : '')}`);
+  return `${qwenDecisionHtml(d)}
+    ${rvFacts(rec)}
+    <div class="rv-sub">판독 단계</div>
+    ${a && a.scene && a.scene.objects ? `<div class="muted">모델이 본 것: ${esc(a.scene.objects)}</div>` : ''}
+    ${rec.assessment_error ? `<div class="f">검증 실패: ${esc(rec.assessment_error)}</div>` : ''}
+    ${stepsHtml(d.conditions)}
+    ${detail.length ? `<details><summary>세부 측정</summary><div class="muted">${detail.join('<br>')}</div></details>` : ''}
+    <div class="rv-sub">로드뷰 사진${images && images.original ? ' <span class="muted" style="font-weight:400">· 노란 점선이 판독 범위</span>' : ''}</div>
+    ${qwenOverlay(rec, images && images.original, manual, true, true)}
+    ${images && images.search ? `<details><summary>모델에 넣은 사진 (범위 밖은 어둡게)</summary><img alt="모델 입력 사진" src="data:image/png;base64,${images.search}" style="width:100%;border-radius:8px"></details>` : ''}
+    ${gisRefHtml(rec)}
+    ${rvDevInfo(rec, esc(rec.assessment_raw || ''))}`;
+}
+
+function qwenRecordHtml(rec, images, manual) {
+  if (!rec) return '';
+  if (rec.mode === 'stop_check') return stopCheckHtml(rec, images, manual);
+  const v = rec.viewpoint || {}, m = rec.model || {}, loc = rec.localization, a = rec.assessment, d = rec.decision;
+  const fo = a && a.fixed_obstruction;
+  const locLine = loc ? `<p>판독 위치: <b>${esc(STATUS_KO[loc.sidewalk_status] || (loc.target_visible ? '보도 찾음' : '-'))}</b>${loc.reading_point ? ` [${loc.reading_point.map(n => n.toFixed(0)).join(', ')}]` : ''}${loc.lifted ? ' (연석 쪽 점을 보도 가운데로 올림)' : ''}${loc.evidence ? ` · ${esc(loc.evidence)}` : ''}</p>` : (rec.localization_error ? `<p class="f">판독 위치: ${esc(rec.localization_error)}</p>` : '');
+  return `${qwenDecisionHtml(d)}${locLine}
+    <h3>원본 로드뷰 · 판독 위치</h3>${qwenOverlay(rec, images && images.original, manual)}
+    ${rvFacts(rec)}
+    ${images && images.snapped_full ? `<h3>2차 판독에 넣은 이미지</h3><img alt="판독 지점 표시 전체 이미지" src="data:image/png;base64,${images.snapped_full}" style="width:100%">` : ''}
+    <h3>1차 · 보도 판독 위치 ${rec.reading_source === 'manual' ? '(직접 지정)' : (rec.search && rec.search.valid ? '(지도 계산 상자 안에서 탐색)' : '(화면 가운데 기준)')}</h3>
+    ${rec.localization_error ? `<div class="f">검증 실패: ${esc(rec.localization_error)}</div>` : ''}
+    ${loc ? `<table class="chk"><tr><td>보도 상태</td><td>${esc(({visible:'보도 찾음',occluded:'가려져 확인 못함',absent:'보도 없음'})[loc.sidewalk_status] || tri(loc.target_visible))}</td></tr>${loc.curb_note ? `<tr><td>연석</td><td>${esc(loc.curb_note)}</td></tr>` : ''}${loc.center_shift ? `<tr><td>가운데에서 옮긴 정도</td><td>${esc(loc.center_shift)} (0~1000 기준, 가운데가 가려져 옆으로 찍음)</td></tr>` : ''}
+      ${loc.target_visible ? `<tr><td>curb_point</td><td>${esc(JSON.stringify(loc.curb_point))}</td></tr><tr><td>curb_region</td><td>${esc(JSON.stringify(loc.curb_region))}</td></tr><tr><td>sidewalk_point (판독 지점)</td><td>${esc(JSON.stringify(loc.sidewalk_point ?? null))}</td></tr><tr><td>sidewalk_region</td><td>${esc(JSON.stringify(loc.sidewalk_region ?? null))}</td></tr><tr><td>층 순서 (가까운→먼)</td><td>${esc(loc.layer_order.join(' → '))}</td></tr>` : ''}
+      <tr><td>근거</td><td>${esc(loc.evidence)}</td></tr></table>` : ''}
+    <h3>2차 · 표시 보도 지점의 승하차 조건</h3>
+    ${rec.assessment_error ? `<div class="f">검증 실패: ${esc(rec.assessment_error)}</div>` : ''}
+    ${stepsHtml(d.conditions)}
+    ${fo ? `<div class="muted">고정 차단물 상세: 값 ${esc(tri(fo.value))} · 종류 ${esc(OBS_TYPE[fo.type] || fo.type)} · 연석과의 관계 ${esc(OBS_REL[fo.relation] || fo.relation)} · 표시 위치 개구부 ${esc(tri(fo.opening_at_target))}${fo.excluded_transient ? ` · 일시 점유물 '${esc(fo.excluded_transient)}' 분리` : ''}</div>` : ''}
+    ${rec.curb_line_measure ? `<div class="muted">규제선 색 측정: <b>${esc(LINE_MEASURE_KO[rec.curb_line_measure.value] || '판단 보류')}</b> · ${esc(noPx(rec.curb_line_measure.evidence))}${a && a.curb_line && a.curb_line.source === 'color_measure' ? ` · 모델 답 ${esc(LINE_MEASURE_KO[a.curb_line.model_value] || a.curb_line.model_value)} 대신 측정값 사용` : (a && a.curb_line && a.curb_line.measure_agrees ? ' · 모델 답과 같음' : '')}</div>` : ''}
+    ${gisRefHtml(rec)}
+    ${rvDevInfo(rec, `[1차]\n${esc(rec.localization_raw || '')}\n\n[2차]\n${esc(rec.assessment_raw || '')}`)}`;
+}
+
+const STATUS_KO = {visible:'보도 찾음', occluded:'가려져서 찾지 못함', absent:'보도 없음'};
+
+function locateHtml(rec, images) {
+  if (!rec) return '';
+  const loc = rec.localization, v = rec.viewpoint || {}, sb = rec.search || {};
+  const status = rec.localization_error ? '찾지 못함 (오류)' : loc ? (STATUS_KO[loc.sidewalk_status] || loc.sidewalk_status) : '-';
+  const ok = loc && loc.target_visible;
+  return `<section class="note"><h3>판독 위치: <span class="pill ${ok ? 'ok' : 'chk'}">${esc(status)}</span></h3>
+    ${ok ? `<p>보도 판독 지점 <b>[${loc.reading_point.map(n => n.toFixed(0)).join(', ')}]</b> (0~1000, 가운데 x=500에서 ${esc(loc.center_shift)} 옆)</p>` : ''}
+    ${ok && loc.lifted ? `<p class="muted">모델이 찍은 점 [${loc.model_point.map(n => n.toFixed(0)).join(', ')}]이 보도 가운데보다 연석 쪽이라 보도 가운데(먼 끝과 연석의 중간)로 올렸습니다 (회색 작은 원).</p>` : ''}
+    ${rec.localization_error ? `<p class="f">${esc(rec.localization_error)}</p>` : ''}
+    ${loc && loc.evidence ? `<p>근거: ${esc(loc.evidence)}</p>` : ''}
+    ${loc && loc.curb_note ? `<p class="muted">${esc(loc.curb_note)}</p>` : ''}
+  </section>
+  ${qwenOverlay(rec, images && images.original, null, false)}
+  <div class="muted">파노라마 ${esc(rec.pano_id)} · 촬영 위치↔후보 거리 ${esc(rec.distance_m)}m${rec.camera_offset ? ` · 도로를 따라 ${esc(Math.abs(rec.camera_offset.along_road_m).toFixed(1))}m 옆` : ''} · 화면 방향 pan ${esc(Number(v.pan).toFixed(1))}° (heading ${esc(rec.query_heading)}°)<br>
+    탐색 상자 ${sb.valid ? esc(JSON.stringify(sb.box)) : '계산 불가' + (sb.reason ? ': ' + esc(sb.reason) : '')}${loc && loc.layer_order && loc.layer_order.length ? ` · 층 순서 ${esc(loc.layer_order.join(' → '))}` : ''}<br>
+    ${esc(rec.generated_at)} · ${esc(rec.schema_version)}</div>
+  <details><summary>모델 원본 응답</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(rec.localization_raw || '')}</pre></details>`;
+}
+
+function photoForm(f) {
+  if (!SERVER || !VLM_ENABLED) return '';
+  const id = f.properties.id;
+  if (!photoDrafts.has(id)) photoDrafts.set(id, {record:null, images:null, manual:null, message:'', busy:false, restored:false});
+  const s = photoDrafts.get(id);
+  const when = s.record && !s.busy ? fmtWhen(s.record.generated_at) : '';
+  return `<section class="note"><div class="rv-head">
+      <h3>로드뷰 정차 판독${when ? `<span class="rv-when">${esc(when)} 판독</span>` : ''}</h3>
+      <button id="photoAnalyze" class="${s.record && !s.busy ? 'ghost' : ''}" ${s.busy ? 'disabled' : ''}>${s.busy ? '판독 중…' : (s.record ? '다시 판독' : '정차 판독')}</button>
+    </div>
+    ${s.message ? `<p id="photoStatus" class="rv-status${/실패/.test(s.message) ? ' err' : ''}" role="status">${esc(s.message)}</p>` : '<p id="photoStatus" role="status" hidden></p>'}
+    ${s.record ? qwenRecordHtml(s.record, s.images, s.manual) : (s.busy ? '' : '<p class="muted" style="margin:8px 0 0">로드뷰 사진에서 보도, 차도–보도 사이 고정 장애물, 주차장 입구, 연석 앞 차선을 차례로 확인해 정차 가능 여부를 판정합니다.</p>')}
+  </section>`;
+}
+
+function bindPhotoForm(f) {
+  if (!$('photoAnalyze')) return;
+  const id = f.properties.id, s = photoDrafts.get(id);
+  const render = () => { if (selected && selected.properties.id === id) show(selected); };
+  if (!s.restored && !s.busy) {
+    s.restored = true;
+    fetch(`/api/vlm/result?candidate_id=${encodeURIComponent(id)}`).then(r => r.ok ? r.json() : null).then(body => {
+      if (body && body.record && !s.record) { s.record = body.record; s.message = ''; render(); }
+    }).catch(() => {});
+  }
+  $('photoAnalyze').onclick = async () => {
+    if (s.busy) return;
+    s.busy = true; s.record = null; s.images = null; s.manual = null;
+    const started = Date.now();
+    s.message = '로드뷰 캡처·판독 중 (0초) · 첫 실행은 모델 로딩 시간이 더 걸립니다.'; render();
+    const timer = setInterval(() => { s.message = `로드뷰 캡처·판독 중 (${Math.floor((Date.now() - started) / 1000)}초)`; const e = $('photoStatus'); if (e) { e.hidden = false; e.className = 'rv-status'; e.textContent = s.message; } }, 1000);
+    try {
+      const res = await fetch('/api/vlm/roadview', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({candidate_id:id, thresholds})});
+      const body = await res.json(); if (!res.ok) throw new Error(body.error || res.status);
+      s.record = body.record; s.images = body.images;
+      s.message = '';
+      refresh();
+    } catch (error) { s.message = `판독 실패: ${error.message}`; }
+    finally { clearInterval(timer); s.busy = false; render(); }
+  };
+  if ($('qwenPhoto')) $('qwenPhoto').onclick = (event) => {
+    if (s.busy) return;
+    const r = event.currentTarget.getBoundingClientRect();
+    const x = Math.min(1000, Math.max(0, (event.clientX - r.left) / r.width * 1000));
+    const y = Math.min(1000, Math.max(0, (event.clientY - r.top) / r.height * 1000));
+    s.manual = [Math.round(x), Math.round(y)]; render();
+  };
+  if ($('photoManual')) $('photoManual').onclick = async () => {
+    if (s.busy || !s.manual || !s.record) return;
+    s.busy = true;
+    const started = Date.now(), point = s.manual;
+    s.message = `직접 지정한 위치 [${point.join(', ')}]로 조건 판독 중…`; render();
+    try {
+      const res = await fetch('/api/vlm/reassess', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({record_id:s.record.record_id, point})});
+      const body = await res.json(); if (!res.ok) throw new Error(body.error || res.status);
+      s.record = body.record; s.images = body.images; s.manual = null;
+      s.message = '';
+      refresh();
+    } catch (error) { s.message = `다시 판독 실패: ${error.message}`; }
+    finally { s.busy = false; render(); }
+  };
+}
+
 function show(f) {
   selected = f; const p = f.properties, [lon, lat] = f.geometry.coordinates;
   if (selectedRing) map.removeLayer(selectedRing);
@@ -373,9 +656,10 @@ function show(f) {
     <div class="muted">${esc(p.name || '(이름 없음)')} · ${esc(ROAD[p.road_type] || p.road_type)}${p.oneway ? ' · 일방통행' : ''} · ${lat.toFixed(5)}, ${lon.toFixed(5)} · 바라보는 방향 ${esc(p.heading)}°</div>
     <div class="muted">위경도 <b id="bLatLon">${lat.toFixed(7)}, ${lon.toFixed(7)}</b> <button id="bCopy" title="위경도와 카카오맵 링크를 복사">복사</button></div>
     <div class="links"><a href="https://map.kakao.com/link/map/${encodeURIComponent(p.id)},${lat},${lon}" target="_blank" rel="noopener">카카오맵 열기</a><a href="${kakao}" target="_blank" rel="noopener">카카오 로드뷰 열기</a>${google ? `<a href="${google}" target="_blank" rel="noopener">구글 스트리트뷰 열기</a>` : ''}</div>
-    <div class="muted">${p.image_id ? '구글 사진 있음 (사진 ID로 열림)' : '연결된 구글 사진 없음. 카카오 로드뷰로 확인'} · ${p.vision ? '사진 판독 결과 입력됨' : '사진 판독 결과 미입력'}</div>
+    <div class="muted">${p.image_id ? '구글 사진 있음 (사진 ID로 열림)' : '연결된 구글 사진 없음. 카카오 로드뷰로 확인'} · ${p.vision ? '사진 판독 결과 입력됨' : '사진 판독 결과 미입력'}${p.qwen ? ` · 정차 판독: <b>${esc(p.qwen.verdict)}</b> — ${esc(p.qwen.reason)}` : ''}</div>
     ${poiDetails(f)}
     ${photoDetails(p.vision)}
+    ${photoForm(f)}
     ${FR(p).length ? `<h3>불가 사유</h3><ul class="reason">${FR(p).map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
     ${CR(p).length ? `<h3>확인 필요 사유</h3><ul class="reason">${CR(p).map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
     <table class="chk"><tr><th>항목</th><th>값</th><th>기준</th><th>결과</th></tr>${rows}</table>
@@ -449,6 +733,7 @@ function show(f) {
   $('bOk').onclick = () => save('승인'); $('bNo').onclick = () => save('반려');
   $('bClr').onclick = () => { $('note').value = ''; save(null); };
   $('note').oninput = () => save(undefined);
+  bindPhotoForm(f);
   $('bBack').onclick = () => { d.hidden = true; $('overview').hidden = false; if (selectedRing) map.removeLayer(selectedRing); selected = null; previewPoi(null); draw(); };
 }
 

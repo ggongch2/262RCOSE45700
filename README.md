@@ -162,6 +162,30 @@ python -m pudo evaluate --rules-off H5 --out eval.md   # H5를 끈 조건으로 
 python -m pudo evaluate --reference my_points.geojson  # 같은 형식의 다른 정답 파일
 ```
 
+### 로드뷰 정차 판독 (선택, GPU 필요)
+
+`python -m pudo serve --vlm`으로 켜면 후보 상세 화면에 「정차 판독」 버튼이 생깁니다. 누르면 그 후보의 카카오 로드뷰를 도로 정면으로 캡처하고, Qwen3.5-9B(4bit)가 사진을 보고 네 항목에 답한 뒤 Python이 순서대로 판정합니다 (`pudo/vlm/`).
+
+1. 보도: 차도 옆에 사람이 설 보도 바닥이 있는가
+2. 연석에 붙은 고정 장애물: 연석을 따라 이어진 화단·난간·벽·가드레일이 승객을 막는가 (보도 뒤 건물 쪽 시설, 이동식 바리케이드·콘은 제외)
+3. 주차장 입구: 후보 앞이 차량 출입구인가
+4. 연석 앞 차선: 황색 실선·복선이면 불가 (사진 색 측정이 분명하면 모델 답보다 우선)
+
+결과는 가능 / 불가 / 판단 불가이며, GIS 판정은 바꾸지 않고 상세 화면에 따로 보여 줍니다. 판독 1회는 약 30초입니다 (Tesla T4, 서버를 켠 뒤 첫 판독은 모델 로딩 시간이 더해짐).
+
+`--vlm` 없이 실행하면 아래 준비물이 필요 없고 화면도 지금과 같습니다.
+
+- GPU (CUDA), 로컬 모델 폴더 `models/Qwen3.5-9B` (자동 다운로드하지 않음. 다른 위치면 `--vlm-model` 또는 `PUDO_VLM_MODEL_PATH`)
+- `.env`의 `KAKAO_MAPS_JS_KEY` (카카오 지도 JavaScript 키)
+- 추가 패키지: `python -m pip install -r requirements-vlm.txt` 후 `python -m playwright install chromium` (torch는 CUDA 빌드를 먼저 설치)
+
+```bash
+python -m pudo serve --vlm --no-browser                     # 정차 판독 켜기
+python -m pudo serve --vlm --save-diagnostics               # 모델에 넣은 사진·원본 응답도 저장
+```
+
+판독 기록은 `runtime/vlm/`(git 제외)에 쌓입니다: `results/`(1회 1파일), `qwen_results.json`(후보별 최신 결과), `logs/`.
+
 기존 `python scripts/make_candidates.py`, `python scripts/pipeline_v0.py`, `python scripts/streetview_fetch.py`, `python scripts/mapillary_coverage.py` 명령도 유지됩니다.
 
 ## 구조

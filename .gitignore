@@ -25,3 +25,9 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+
+# 정차 판독(--vlm) 결과·모델 (git 제외). data·models는 다른 작업 폴더를 가리키는 링크일 수 있음
+runtime/
+/data
+/models/
+/models
