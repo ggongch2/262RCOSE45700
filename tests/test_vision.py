@@ -30,7 +30,7 @@ def fixture(row=None, road_type="primary"):
                "properties": {"id": "TEST", "road_type": road_type, "oneway": False, "lanes": 2,
                               "lanes_source": "map1000", "heading": 90}}
     data = MapData(intersections=[(100, 100)], intersection_area=box(90, 90, 110, 110), crosswalks=[(100, 100)], hydrants=[(100, 100)],
-                   buses=[(100, 100)], schools=[((400, 0), "학교")])
+                   buses=[(100, 100)], police_zones=[(box(200, 200, 240, 240), "먼 학교")])
     data.photos = parse_assessments({"schema_version": SCHEMA_VERSION, "results": [row]}) if row is not None else {}
     return feature, data
 
@@ -77,16 +77,18 @@ class PhotoContractTests(unittest.TestCase):
 
 
 class PhotoRuleTests(unittest.TestCase):
-    def test_no_photo_input_leaves_sidewalk_unknown(self):
+    def test_no_photo_input_leaves_sidewalk_out_of_gis(self):
+        # 보도는 GIS 판정에 없음: 사진이 없으면 A1 항목 자체가 없음
         feature, data = fixture()
         result = judge(feature, data)["properties"]
-        self.assertEqual(result["verdict"], "확인 필요")
-        self.assertEqual(result["check_reasons"], ["A1 보도 유무 모름 (사진 필요)"])
+        self.assertEqual(result["verdict"], "가능")
+        self.assertEqual(result["check_reasons"], [])
+        self.assertFalse([c for c in result["checks"] if c["item"].startswith("A1")])
         self.assertNotIn("vision", result)
 
     def test_sidewalk_observation_replaces_unknown(self):
         feature, data = fixture(road_type="residential")
-        self.assertEqual(judge(feature, data)["properties"]["verdict"], "확인 필요")
+        self.assertEqual(judge(feature, data)["properties"]["verdict"], "가능")
         _, data = fixture(photo_row(), road_type="residential")
         result = judge(feature, data)["properties"]
         self.assertEqual(result["verdict"], "가능")
@@ -150,6 +152,48 @@ class PhotoRuleTests(unittest.TestCase):
         result = evaluate_all([m], photo_assessments=data.photos)
         self.assertEqual(result["features"][0]["properties"]["vision"]["status"], "applied")
         self.assertEqual((m, data.photos), before)
+
+    def test_physical_blockage_dominates_unresolved_gis_distance(self):
+        feature, data = fixture(photo_row(curb_blocked=True, passenger_path=False))
+        data.hydrants = [(7, 0)]
+        result = judge(feature, data)["properties"]
+        self.assertEqual(result["verdict"], "불가")
+        self.assertTrue(any(r.startswith("H4") for r in result["check_reasons"]))
+        self.assertTrue(any(r.startswith("A2") for r in result["fail_reasons"]))
+        self.assertTrue(any(r.startswith("A4") for r in result["fail_reasons"]))
+
+    def test_sign_and_door_space_add_separate_failure_reasons(self):
+        for key, value, code in (("stop_prohibited_sign", True, "H9"), ("door_space", False, "A3"),
+                                 ("passenger_path", False, "A4")):
+            feature, data = fixture(photo_row(**{key: value}))
+            result = judge(feature, data)["properties"]
+            self.assertEqual(result["verdict"], "불가")
+            self.assertTrue(any(r.startswith(code) for r in result["fail_reasons"]))
+
+    def test_conditional_sign_does_not_automatically_authorize_stopping(self):
+        feature, data = fixture(photo_row(curb_line="yellow_solid", stop_exception=True))
+        result = judge(feature, data)["properties"]
+        self.assertEqual(result["verdict"], "확인 필요")
+        self.assertTrue(any("시간·요일·차종" in r for r in result["check_reasons"]))
+        data.lines = {"010": [[(-50, 1), (50, 1)]]}
+        self.assertEqual(judge(feature, data)["properties"]["verdict"], "불가")
+
+    def test_double_yellow_and_explicit_stop_ban_remain_failures_with_exception_sign(self):
+        feature, data = fixture(photo_row(curb_line="yellow_double", stop_exception=True))
+        self.assertEqual(judge(feature, data)["properties"]["verdict"], "불가")
+        feature, data = fixture(photo_row(stop_prohibited_sign=True, stop_exception=True))
+        self.assertEqual(judge(feature, data)["properties"]["verdict"], "불가")
+
+    def test_new_unknown_fields_prevent_a_false_positive(self):
+        feature, data = fixture(photo_row(door_space=None, passenger_path=None))
+        result = judge(feature, data)["properties"]
+        self.assertEqual(result["verdict"], "확인 필요")
+        self.assertTrue(any(r.startswith("A3") for r in result["check_reasons"]))
+
+    def test_both_axes_clear_and_no_gis_failure_can_pass(self):
+        feature, data = fixture(photo_row(stop_prohibited_sign=False, stop_exception=False,
+                                         door_space=True, passenger_path=True))
+        self.assertEqual(judge(feature, data)["properties"]["verdict"], "가능")
 
 
 if __name__ == "__main__":
