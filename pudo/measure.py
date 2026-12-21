@@ -138,7 +138,7 @@ def _child_zone(pr, p, data):
 
 
 def _child_zone_estimate(pr, p, data):
-    """T-GIS 구간이 있으면 구간 안/지정 시설 주변/밖, 없으면 대상시설까지 거리."""
+    """T-GIS 구간이 있으면 구간 안/지정 시설 주변/밖, 없으면 자료 없음 (반경으로 추정하지 않음)."""
     if data.child_zone is not None or data.child_zone_facility is not None:
         road = to_meters(*pr["centerline"]) if pr.get("centerline") else p
 
@@ -156,9 +156,7 @@ def _child_zone_estimate(pr, p, data):
             label = f"{near[1]} {near[0]:.0f}m" if near[0] is not None else "지정 시설"
             return {"mode": "tgis", "state": "near", "label": label}
         return {"mode": "tgis", "state": "out", "label": None}
-    nearest_school = min(((math.hypot(p[0] - s[0], p[1] - s[1]), name) for s, name in data.schools), default=(None, None))
-    distance, name = nearest_school
-    return {"mode": "radius", "distance": _round(distance), "label": f"{name} {distance:.0f}m" if distance is not None else None}
+    return {"mode": "none", "label": None}
 
 
 def _no_stop_2023(p, data):

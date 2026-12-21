@@ -60,7 +60,8 @@
             "enum": [
               "google",
               "mapillary",
-              "own"
+              "own",
+              "kakao"
             ]
           },
           "model": {
@@ -89,6 +90,30 @@
                 "$ref": "#/$defs/booleanObservation"
               },
               "occupied": {
+                "$ref": "#/$defs/booleanObservation"
+              },
+              "stop_prohibited_sign": {
+                "$ref": "#/$defs/booleanObservation"
+              },
+              "stop_exception": {
+                "$ref": "#/$defs/booleanObservation"
+              },
+              "door_space": {
+                "$ref": "#/$defs/booleanObservation"
+              },
+              "passenger_path": {
+                "$ref": "#/$defs/booleanObservation"
+              },
+              "fixed_obstruction": {
+                "$ref": "#/$defs/booleanObservation"
+              },
+              "temporary_occupancy": {
+                "$ref": "#/$defs/booleanObservation"
+              },
+              "temporary_facility": {
+                "$ref": "#/$defs/booleanObservation"
+              },
+              "vehicle_entrance": {
                 "$ref": "#/$defs/booleanObservation"
               }
             }

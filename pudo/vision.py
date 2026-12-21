@@ -9,9 +9,11 @@ from .geo import to_meters
 
 SCHEMA_VERSION = "photo-observations.v1"
 CORE_FIELDS = {"sidewalk", "curb_blocked", "curb_line"}
-BOOL_FIELDS = {"sidewalk", "curb_blocked", "construction", "occupied"}
+BOOL_FIELDS = {"sidewalk", "curb_blocked", "construction", "occupied",
+               "stop_prohibited_sign", "stop_exception", "door_space", "passenger_path",
+               "fixed_obstruction", "temporary_occupancy", "temporary_facility", "vehicle_entrance"}
 CURB_LINES = {"white", "yellow_dashed", "yellow_solid", "yellow_double", "none"}
-SOURCES = {"google", "mapillary", "own"}
+SOURCES = {"google", "mapillary", "own", "kakao"}
 
 
 class PhotoContractError(ValueError):
@@ -88,7 +90,7 @@ def parse_assessments(payload):
         if row["candidate_id"] in result:
             raise PhotoContractError("중복 candidate_id는 허용하지 않습니다.")
         if row["image_source"] not in SOURCES:
-            raise PhotoContractError("image_source: google/mapillary/own 중 하나여야 합니다.")
+            raise PhotoContractError("image_source: google/mapillary/own/kakao 중 하나여야 합니다.")
         coordinates = row["coordinates"]
         if not isinstance(coordinates, list) or len(coordinates) != 2:
             raise PhotoContractError("coordinates: [경도, 위도]가 필요합니다.")
@@ -134,21 +136,38 @@ def apply_observations(assessment, feature, image, checks, fails, needs, *, min_
 
     map_sidewalk: 1:1000 수치지형도의 보도 유무(True/False/None). 사진과 다르면 확인 필요로 둡니다.
     """
+    from .photo_decision import judge_photo
     report = assessment.as_dict()
+    report["photo_decision"] = judge_photo(report["observations"], min_confidence=min_confidence)
     report.update({"schema_version": SCHEMA_VERSION, "min_confidence": min_confidence,
                    "status": "applied", "used_fields": [], "review_reasons": []})
     mismatch = assessment.mismatch(feature, image)
     if mismatch:
         report["status"] = "rejected"
+        report["photo_decision"] = {"verdict": "판단 불가", "label": "사진으로 채택 여부 판단 불가",
+                                     "reasons": [], "unverified": [mismatch], "scope": "후보와 사진 대응 불일치"}
         report["review_reasons"].append(mismatch)
         needs.append(f"V0 사진 대응 확인 필요: {mismatch}")
         return report
 
     labels = {"sidewalk": "A1 보도", "curb_blocked": "A2 차도 끝 접근", "curb_line": "V1 사진 규제선",
-              "construction": "V2 공사", "occupied": "V3 일시적 점유"}
+              "construction": "V2 공사", "occupied": "V3 일시적 점유",
+              "stop_prohibited_sign": "H9 사진 정차 금지 표지", "stop_exception": "V4 조건부 허용 표지",
+              "door_space": "A3 문 개방·대기 공간", "passenger_path": "A4 보도 연결 경로",
+              "fixed_obstruction": "A6 고정 시설 차단", "vehicle_entrance": "A5 차량 출입 동선",
+              "temporary_occupancy": "V5 촬영 당시 일시 점유", "temporary_facility": "V6 촬영 당시 임시 시설"}
+    exception = assessment.observations.get("stop_exception")
+    conditional_sign = bool(exception and exception.value is True and exception.confidence is not None
+                            and exception.confidence >= min_confidence)
     for name, observation in assessment.observations.items():
         item = labels[name]
         usable = observation.value is not None and observation.confidence is not None and observation.confidence >= min_confidence
+        if name in {"temporary_occupancy", "temporary_facility"}:
+            if usable:
+                report["used_fields"].append(name)
+            checks.append({"item": item, "value": "촬영 당시 있음" if usable and observation.value else "촬영 당시 없음" if usable else "미확인",
+                           "threshold": "일시 상태 참고 · 상시 후보 판정과 분리", "pass": None, "estimated": not usable})
+            continue
         if name == "sidewalk":
             checks[:] = [check for check in checks if check["item"] != "A1 보도"]
             needs[:] = [reason for reason in needs if not reason.startswith("A1 보도")]
@@ -161,21 +180,30 @@ def apply_observations(assessment, feature, image, checks, fails, needs, *, min_
         value = observation.value
         report["used_fields"].append(name)
         if name == "sidewalk":
+            # 보도는 사진으로만 판정합니다 (GIS 지도 보도와 비교하지 않음).
             passed, display = value, "있음" if value else "없음"
-            if map_sidewalk is not None and map_sidewalk != value:
-                reason = f"A1 보도 지도(1:1000 {'있음' if map_sidewalk else '없음'})와 사진 판독({display}) 불일치"
-                needs.append(reason)
-                report["review_reasons"].append(reason)
-                passed = None
-            elif not value:
+            if not value:
                 fails.append("A1 사진 판독: 보도 없음")
         elif name == "curb_blocked":
             passed, display = not value, "막힘" if value else "연결됨"
-            if value:
+            if value and "fixed_obstruction" not in assessment.observations:
                 fails.append("A2 사진 판독: 차도 끝에서 보도로 가는 길이 막힘")
+        elif name == "fixed_obstruction":
+            passed, display = not value, "고정 시설이 경로를 막음" if value else "고정 차단 없음"
+            if value:
+                fails.append("A6 사진 판독: 고정 설치물이 승객 접근 경로를 막음")
+        elif name == "vehicle_entrance":
+            passed, display = not value, "차량 진출입 동선과 겹침" if value else "차량 출입 동선과 겹치지 않음"
+            if value:
+                fails.append("A5 사진 판독: 해당 위치에 정차하면 차량 출입 동선을 막음")
         elif name == "curb_line":
             passed, display = value not in {"yellow_solid", "yellow_double"}, value
-            if not passed:
+            if value == "yellow_solid" and conditional_sign:
+                passed = None
+                reason = "H5 황색 실선·조건부 허용 표지: 현재 시간·요일·차종에 허용되는지 확인 필요"
+                needs.append(reason)
+                report["review_reasons"].append(reason)
+            elif not passed:
                 fails.append(f"H5 사진 판독: 정차 금지선 ({value})")
             elif any(reason.startswith("H5") for reason in fails):
                 reason = "H5 지도 불가 근거와 사진 판독 불일치"
@@ -183,6 +211,20 @@ def apply_observations(assessment, feature, image, checks, fails, needs, *, min_
                 report["review_reasons"].append(reason)
             elif not any("H5 버스전용차로" in reason for reason in needs):
                 needs[:] = [reason for reason in needs if not reason.startswith("H5 규제선 자료 불일치")]
+        elif name in {"door_space", "passenger_path"}:
+            passed, display = value, "확인됨" if value else "확보 불가"
+            if not value:
+                fails.append(f"{item} 사진 판독: {'승객이 문을 열고 내릴 공간이 막힘' if name == 'door_space' else '승객이 보도로 이동할 안전한 경로가 없음'}")
+        elif name == "stop_prohibited_sign":
+            passed, display = not value, "정차 금지 표지 있음" if value else "정차 금지 표지 없음"
+            if value:
+                fails.append("H9 사진 판독: 해당 후보에 정차 금지 표지가 적용됨")
+        elif name == "stop_exception":
+            passed, display = (None if value else True), "허용 조건 표지 있음" if value else "허용 조건 표지 없음"
+            if value:
+                reason = "V4 조건부 허용 표지: 적용 구간·시간·요일·차종 확인 필요 (자동 허용하지 않음)"
+                needs.append(reason)
+                report["review_reasons"].append(reason)
         else:
             passed, display = not value, "있음" if value else "없음"
             if value:
