@@ -208,8 +208,11 @@ def score(road_type):
     return round((1.0 + 1.0 + interf) / 3, 2)
 
 
-def evaluate(m, *, thresholds=None, rules_off=(), photo=None, photo_min_confidence=0.8):
-    """측정값 하나 → 판정 결과 Feature."""
+def evaluate(m, *, thresholds=None, rules_off=(), photo=None, photo_min_confidence=0.8, qwen=None):
+    """측정값 하나 → 판정 결과 Feature.
+
+    qwen: 정차 판독(--vlm)의 최신 결과 요약. GIS 판정은 바꾸지 않고 화면 표시용 properties["qwen"]에만 붙입니다.
+    """
     th = TH if thresholds is None else thresholds
     checks, fails, needs, curb = _checks(m, th)
     feature = {"type": "Feature", "geometry": {"type": "Point", "coordinates": m["coordinates"]},
@@ -238,14 +241,19 @@ def evaluate(m, *, thresholds=None, rules_off=(), photo=None, photo_min_confiden
     }
     if photo_report is not None:
         properties["vision"] = photo_report
+    if qwen is not None:
+        properties["qwen"] = qwen
     return {**feature, "properties": properties}
 
 
-def evaluate_all(measurements, *, thresholds=None, rules_off=(), photo_assessments=None, photo_min_confidence=0.8):
-    """측정값 목록 → 판정 FeatureCollection."""
+def evaluate_all(measurements, *, thresholds=None, rules_off=(), photo_assessments=None, photo_min_confidence=0.8,
+                 qwen_summaries=None):
+    """측정값 목록 → 판정 FeatureCollection. qwen_summaries: {후보 ID: 정차 판독 요약} (--vlm일 때)."""
     validate_confidence_threshold(photo_min_confidence)
     photos = photo_assessments or {}
+    qwen = qwen_summaries or {}
     return {"type": "FeatureCollection", "features": [
-        evaluate(m, thresholds=thresholds, rules_off=rules_off, photo=photos.get(m["id"]), photo_min_confidence=photo_min_confidence)
+        evaluate(m, thresholds=thresholds, rules_off=rules_off, photo=photos.get(m["id"]), photo_min_confidence=photo_min_confidence,
+                 qwen=qwen.get(m["id"]))
         for m in measurements
     ]}

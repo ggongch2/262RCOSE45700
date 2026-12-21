@@ -14,7 +14,7 @@ import threading
 import time
 from pathlib import Path
 
-from .vlm import VLMError
+from .photo_session import VLMError
 
 PUDO3_DIR = Path(os.environ.get("PUDO3_DIR", "/workspace/vlm-bench/pudo3-gemma"))
 # 재판정 = 6칸 한 장 방식 (일괄 판독 h5_multi_qwen/grid 와 같은 촬영·질문·판정). 판독 서버는 GRID_SCRIPT 안에서 :18081 (LLAMA_URL)
@@ -104,7 +104,7 @@ def _to_draft(record, original_b64=None, search_b64=None, used_images=None):
 
 
 class Pudo3PhotoSession:
-    """pudo.vlm.PhotoSession과 같은 메서드로 경림 판독을 부릅니다 (서버·화면 변경 최소화)."""
+    """pudo.photo_session.PhotoSession과 같은 메서드로 경림 판독을 부릅니다 (서버·화면 변경 최소화)."""
 
     def __init__(self, measurements, directory):
         pudo3_vlm, vlm_inference, self._errors = _import_pudo3()

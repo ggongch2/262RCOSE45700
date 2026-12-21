@@ -15,7 +15,7 @@ def main():
     from PIL import Image
     from pudo.config import DATA_DIR
     from pudo.roadview import KakaoRoadview
-    from pudo.vlm import KananaRunner, MODEL_ID, REVISION
+    from pudo.photo_session import KananaRunner, MODEL_ID, REVISION
 
     features = json.loads((DATA_DIR / "candidates_v1.geojson").read_text())["features"]
     feature = next((f for f in features if f["properties"]["id"] == args.candidate), None)

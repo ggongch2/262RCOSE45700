@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from pudo.roadview import KakaoRoadview, RoadviewError, validate_capture, viewer_html
-from pudo.vlm import PhotoSession, parse_model_output
+from pudo.photo_session import PhotoSession, parse_model_output
 
 
 class AutoRoadviewTests(unittest.TestCase):

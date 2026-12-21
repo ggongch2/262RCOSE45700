@@ -13,7 +13,7 @@ from unittest.mock import patch
 from pudo import candidates
 from pudo.measure import load_prepared
 from pudo.server import App, RequestError, create_server, parse_conditions
-from pudo.vlm import PhotoSession, parse_model_output
+from pudo.photo_session import PhotoSession, parse_model_output
 from test_workflow import write_fixture
 
 

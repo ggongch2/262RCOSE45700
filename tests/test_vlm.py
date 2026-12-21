@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from pudo.vision import PhotoContractError, load_assessments
-from pudo.vlm import PhotoSession, VLMError, parse_model_output
+from pudo.photo_session import PhotoSession, VLMError, parse_model_output
 
 
 def response():

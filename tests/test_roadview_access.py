@@ -2,7 +2,7 @@ import tempfile
 import unittest
 
 from pudo.photo_decision import judge_photo
-from pudo.vlm import PHOTO_ACCESS_FIELDS, PhotoSession, VLMError
+from pudo.photo_session import PHOTO_ACCESS_FIELDS, PhotoSession, VLMError
 from pudo.vlm_policy import parse_roadview_access_report, roadview_access_question
 
 FIELDS = list(PHOTO_ACCESS_FIELDS)
@@ -97,7 +97,7 @@ class LlamaBackendTests(unittest.TestCase):
     def test_default_is_kanana_and_env_switches_to_llama_server(self):
         import os
         from unittest.mock import patch
-        from pudo.vlm import KananaRunner, LlamaServerRunner, default_runner
+        from pudo.photo_session import KananaRunner, LlamaServerRunner, default_runner
         with patch.dict(os.environ, {}, clear=True):
             runner = default_runner()
             self.assertIs(type(runner), KananaRunner)
@@ -114,7 +114,7 @@ class LlamaBackendTests(unittest.TestCase):
         import types
         from unittest.mock import patch
         from PIL import Image
-        from pudo.vlm import LlamaServerRunner
+        from pudo.photo_session import LlamaServerRunner
         from pudo.vlm_inference import analyze_scene
         answer = "보도=있음 | 근거=보도\n원뒤=가로수 | 근거=나무"
         sent = {}

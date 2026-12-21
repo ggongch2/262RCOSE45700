@@ -162,6 +162,22 @@ python -m pudo evaluate --rules-off H5 --out eval.md   # H5를 끈 조건으로 
 python -m pudo evaluate --reference my_points.geojson  # 같은 형식의 다른 정답 파일
 ```
 
+### 로드뷰 정차 판독 (선택, GPU 필요)
+
+`python -m pudo serve --vlm`으로 켜면 후보 상세 화면에 로드뷰 판독 결과와 「재판정」 버튼이 생깁니다. GIS 판정은 바꾸지 않고 따로 보여 줍니다.
+
+- 사진: 후보 한 곳당 카카오 로드뷰 6장을 2×3 한 장으로 붙임 (윗줄: 숙여 찍은 왼쪽 옆 · 정차 지점 정면 · 오른쪽 옆 / 아랫줄: 왼쪽 촬영지점에서 · 같은 자리 수평 · 오른쪽 촬영지점에서)
+- 모델: Qwen3.5-9B Q4_K_M (llama-server, `PUDO_VLM_LLAMA_URL`)에 한 번 물어 보도 · 연석에 붙은 고정 장애물 · 차량 출입구만 답하게 함
+- 판정: `pudo/vlm/stop_check.py`의 `decide_stop` — 보도가 있고 막는 구조물·출입구가 없으면 가능. 연석 앞 차선은 사진이 아니라 GIS 규제선으로 판정
+- 결과: 가능 / 불가 / 판단 불가. 기록은 `data/vlm_pudo3/`(git 제외)
+
+```bash
+PUDO_VLM_PIPELINE=pudo3 PUDO_VLM_LLAMA_URL=http://127.0.0.1:18081 python -m pudo serve --vlm --no-browser
+```
+
+재판정 1회는 약 1분입니다 (촬영 5장 + 판독). 촬영·6칸 합치기 스크립트는 `PUDO_GRID_SCRIPT`(기본 `/workspace/vlm-bench/pseudo_gt/code/live_grid.py`)로 부릅니다.
+`.env`의 `KAKAO_MAPS_JS_KEY`, `python -m pip install -r requirements-vlm.txt`, `python -m playwright install chromium`이 필요합니다.
+
 기존 `python scripts/make_candidates.py`, `python scripts/pipeline_v0.py`, `python scripts/streetview_fetch.py`, `python scripts/mapillary_coverage.py` 명령도 유지됩니다.
 
 ## 구조

@@ -28,7 +28,7 @@ from .export import data_script, standalone_html
 from .measure import load_prepared
 from .rules import RULE_NAMES, evaluate_all
 from .vision import PhotoContractError, SCHEMA_VERSION, load_assessments, parse_assessments
-from .vlm import PhotoSession, VLMError
+from .photo_session import PhotoSession, VLMError
 
 MAX_BODY = 64 * 1024
 MAX_EXPORT_BODY = 1024 * 1024
