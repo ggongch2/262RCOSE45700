@@ -7,135 +7,221 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="pudo_v0_data.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-  :root { --ok:#1a9850; --ng:#d73027; --chk:#f39c12; --bg:#fff; --fg:#222; --line:#ddd; --muted:#666; --soft:#f6f6f4; --accent:#1f6feb; }
+  :root {
+    --ok:#12b76a; --ng:#f04452; --chk:#f79009; --accent:#3182f6;
+    --ok-bg:#e8f8f0; --ng-bg:#feeef0; --chk-bg:#fff4e5; --accent-bg:#e8f3ff;
+    --fg:#191f28; --sub:#4e5968; --muted:#8b95a1; --line:#e5e8eb; --soft:#f2f4f6; --card:#fff;
+    --r:16px;
+  }
   * { box-sizing:border-box; }
-  html, body { height:100%; margin:0; font:14px/1.5 "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color:var(--fg); background:var(--bg); }
-  #app { display:grid; grid-template-columns: 1fr 440px; grid-template-rows:auto 1fr; height:100%; }
-  header { grid-column:1 / -1; display:flex; gap:14px; align-items:center; flex-wrap:wrap; padding:8px 14px; border-bottom:1px solid var(--line); background:var(--soft); }
-  header strong { font-size:15px; }
-  header label { display:flex; gap:4px; align-items:center; font-size:13px; }
-  header select, header button { font:inherit; font-size:13px; padding:3px 6px; }
-  #map { height:100%; min-height:300px; }
-  #side { border-left:1px solid var(--line); overflow:auto; padding:12px 16px 24px; }
-  .sum { display:flex; gap:6px; font-size:13px; align-items:center; flex-wrap:wrap; }
-  .pill { padding:1px 8px; border-radius:10px; color:#fff; font-size:12.5px; white-space:nowrap; }
-  .pill.ok{background:var(--ok)} .pill.ng{background:var(--ng)} .pill.chk{background:var(--chk)}
-  h2 { font-size:16px; margin:6px 0 8px; }
-  h3 { font-size:14px; margin:14px 0 4px; }
-  table.chk { width:100%; border-collapse:collapse; font-size:12.5px; margin:8px 0; }
-  table.chk td, table.chk th { border-bottom:1px solid var(--line); padding:4px; text-align:left; vertical-align:top; }
-  .p { color:var(--ok); font-weight:bold } .f { color:var(--ng); font-weight:bold } .u { color:var(--chk); font-weight:bold }
-  .est { color:var(--muted); font-size:11px; }
-  .reason { margin:4px 0; padding-left:18px; font-size:13px; }
-  .links a { display:inline-block; margin:4px 8px 4px 0; padding:5px 10px; border:1px solid #888; border-radius:4px; text-decoration:none; color:#174; }
-  .btns button { padding:6px 12px; margin-right:6px; cursor:pointer; }
-  textarea { width:100%; height:56px; font:inherit; }
-  .muted { color:var(--muted); font-size:12px; }
-  .back { background:none; border:0; color:var(--accent); cursor:pointer; padding:0; font:inherit; font-size:13px; }
-  .bars { width:100%; border-collapse:collapse; font-size:12.5px; }
-  .bars td { padding:2px 4px; vertical-align:middle; }
-  .bars tr { cursor:pointer; } .bars tr:hover { background:var(--soft); }
-  .bars .bar { height:10px; background:var(--ng); border-radius:2px; opacity:.75; }
-  .bars .bar.chk { background:var(--chk); }
-  .bars td.n { text-align:right; width:44px; font-variant-numeric:tabular-nums; }
-  ul.cand { list-style:none; padding:0; margin:4px 0; }
-  ul.cand li { padding:4px 6px; border-bottom:1px solid var(--line); cursor:pointer; font-size:13px; display:flex; gap:6px; align-items:center; }
-  ul.cand li:hover { background:var(--soft); }
-  .legend { font-size:12px; line-height:1.9; }
-  .sw { display:inline-block; width:14px; height:10px; vertical-align:middle; margin-right:4px; border:1px solid #0003; }
-  .note { background:#fff8e6; border:1px solid #f3d48a; padding:6px 8px; border-radius:4px; font-size:12.5px; margin:8px 0; }
-  .rv { font-size:11px; padding:0 5px; border-radius:3px; background:#e8eefc; color:#1f4fbf; }
-  .rules { flex-basis:100%; display:flex; gap:4px 12px; align-items:center; flex-wrap:wrap; font-size:13px; }
-  .rules b { font-size:13px; }
-  .rules label.off { color:var(--muted); text-decoration:line-through; }
-  .rules button { font-size:12px; padding:1px 6px; }
-  tr.off td { color:#aaa; } tr.off td.f, tr.off td.u, tr.off td.p { color:#aaa; font-weight:normal; }
-  .pill.new { background:#fff; color:var(--ok); border:1px solid var(--ok); }
-  .thbox { flex-basis:100%; font-size:13px; }
-  .thbox summary { cursor:pointer; }
-  .thgrid { display:flex; flex-wrap:wrap; gap:4px 14px; margin:6px 0 2px; }
-  .thgrid label { display:flex; gap:4px; align-items:center; }
-  .thgrid input { width:64px; font:inherit; font-size:12.5px; padding:1px 4px; }
-  .thgrid input.changed { border:2px solid var(--accent); }
-  #busy { font-size:12px; color:var(--accent); }
-  .idlabel.hit { background:#fff6c2; border:2px solid #000; border-radius:3px; padding:0 3px; font-size:13px; font-weight:600; white-space:nowrap; box-shadow:none; }
-  #fFind.miss { border:2px solid var(--ng); }
+  html, body { height:100%; margin:0; font:14px/1.55 "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    color:var(--fg); background:var(--soft); -webkit-font-smoothing:antialiased; letter-spacing:-0.01em; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  #app { display:grid; grid-template-columns:1fr 460px; grid-template-rows:auto 1fr; height:100%; }
 
-  /* 로드뷰 정차 판독 (서버를 --vlm으로 실행했을 때만 보임) */
-  :root { --panel:#fff; --accent-soft:#eff6ff; --shadow:0 1px 2px rgba(15,23,42,.06), 0 2px 8px rgba(15,23,42,.05); }
-  section.note { background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); padding:12px 14px; }
-  section.note h3 { margin:0 0 6px; font-size:14px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
-  section.note img { border-radius:8px; background:#000; }
-  /* 로드뷰 정차 판독 */
-  .rv-head { display:flex; align-items:center; justify-content:space-between; gap:8px 12px; }
-  .rv-head h3 { margin:0 !important; font-size:15px !important; }
-  .rv-head .rv-when { display:block; font-size:12px; color:var(--muted); font-weight:400; margin-top:2px; }
-  .rv-head button { flex:none; }
-  button.ghost { background:var(--panel) !important; color:var(--accent) !important; border:1px solid #bfdbfe !important; font-weight:600; padding:5px 12px; }
-  button.ghost:hover:not(:disabled) { background:var(--accent-soft) !important; }
-  .rv-status { margin:8px 0 0; font-size:12.5px; color:var(--accent); }
-  .rv-status.err { color:var(--ng); }
-  .verdict { border-radius:12px; padding:14px; margin:12px 0 4px; background:#f8fafc; border:1px solid var(--line); }
-  .verdict.ok { background:#f0fdf4; border-color:#bbf7d0; }
-  .verdict.ng { background:#fef2f2; border-color:#fecaca; }
-  .verdict.chk { background:#fffbeb; border-color:#fde68a; }
-  .verdict .v-label { font-size:11.5px; color:var(--muted); font-weight:600; letter-spacing:.02em; }
-  .verdict .v-big { display:block; font-size:20px; font-weight:800; line-height:1.25; }
-  .verdict.ok .v-big { color:#15803d; } .verdict.ng .v-big { color:#b91c1c; } .verdict.chk .v-big { color:#b45309; }
-  .verdict .v-reason { margin:4px 0 0; font-size:13px; line-height:1.55; color:#374151; }
-  .verdict ul { margin:6px 0 0; padding-left:18px; font-size:12.5px; color:#374151; }
-  .verdict li + li { margin-top:4px; }
-  .verdict details { margin-top:6px; }
-  section.note details > summary { list-style:none; display:flex; align-items:center; gap:4px; }
-  section.note details > summary::-webkit-details-marker { display:none; }
-  section.note details > summary::after { content:''; width:6px; height:6px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg) translateY(-2px); margin-left:6px; transition:transform .15s; }
-  section.note details[open] > summary::after { transform:rotate(-135deg) translateY(-1px); }
-  .verdict details > summary { list-style:none; display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; color:var(--muted); padding:2px 0; }
-  .verdict details > summary::-webkit-details-marker { display:none; }
-  .verdict details > summary::after { content:''; width:6px; height:6px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg) translateY(-2px); margin-left:4px; transition:transform .15s; }
-  .verdict details[open] > summary::after { transform:rotate(-135deg) translateY(-1px); }
-  .verdict details > summary:hover { color:var(--fg); }
-  .rv-sub { font-size:12.5px; font-weight:700; color:#374151; margin:14px 0 6px; }
-  .steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
-  .step { display:grid; grid-template-columns:24px minmax(0,1fr); gap:2px 10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
-  .step .num { grid-row:span 2; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:700; color:#fff; background:#9ca3af; }
-  .step.pass .num { background:var(--ok); } .step.fail .num { background:var(--ng); } .step.unknown .num { background:var(--chk); }
-  .step .s-top { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; min-width:0; }
-  .step .s-label { font-weight:600; font-size:13px; }
-  .step .s-val { font-size:12px; padding:0 8px; border-radius:999px; background:var(--soft); line-height:20px; }
-  .step .s-status { margin-left:auto; font-size:12px; font-weight:700; color:var(--muted); }
-  .step.pass .s-status { color:var(--ok); } .step.fail .s-status { color:var(--ng); } .step.unknown .s-status { color:#b45309; }
-  .step .s-ev { font-size:12.5px; color:var(--muted); line-height:1.5; word-break:keep-all; overflow-wrap:anywhere; }
-  .rv-facts { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; }
-  .rv-facts span { font-size:12px; background:var(--soft); border-radius:6px; padding:2px 8px; color:#374151; }
-  .rv-photo { border-radius:8px; overflow:hidden; background:#000; }
-  .rv-more { margin-top:12px; border-top:1px solid var(--line); padding-top:6px; }
-  .rv-more > details > summary { color:var(--muted); font-weight:600; }
-  .rv-more .kv { font-size:12px; color:var(--muted); line-height:1.7; word-break:break-all; }
-  .rv-more pre { white-space:pre-wrap; font-size:11px; background:var(--soft); padding:8px; border-radius:6px; max-height:320px; overflow:auto; }
+  /* header: one clean row, settings tucked away */
+  header { grid-column:1 / -1; position:relative; display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:10px 16px; background:var(--card); border-bottom:1px solid var(--line); z-index:2000; }
+  .brand { font-weight:700; font-size:16px; margin-right:6px; white-space:nowrap; }
+  .brand span { font-weight:500; color:var(--muted); font-size:13px; margin-left:4px; }
+  .search { width:200px; height:36px; padding:0 14px; border:0; border-radius:10px; background:var(--soft); outline:none; }
+  .search:focus { box-shadow:0 0 0 2px var(--accent); background:#fff; }
+  header select, select.inline { height:36px; padding:0 30px 0 12px; border:0; border-radius:10px; background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238b95a1' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center; appearance:none; cursor:pointer; }
+  .spacer { flex:1; }
+  .sum { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--sub); }
+  .chip { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; background:var(--soft); font-weight:600; font-size:12.5px; white-space:nowrap; }
+  .dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex:none; }
+  .dot.ok{background:var(--ok)} .dot.ng{background:var(--ng)} .dot.chk{background:var(--chk)}
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:4px; height:36px; padding:0 14px; border:0; border-radius:10px; background:var(--soft); color:var(--sub); font-weight:600; font-size:13px; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  .btn:hover { background:#e5e8eb; }
+  .btn.primary { background:var(--accent); color:#fff; } .btn.primary:hover { background:#1b64da; }
+  .btn.sm { height:30px; padding:0 11px; font-size:12.5px; border-radius:8px; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  #busy { font-size:12.5px; color:var(--accent); font-weight:600; }
+  .settings { position:absolute; top:100%; right:16px; width:min(560px, calc(100vw - 32px)); max-height:70vh; overflow:auto; background:#fff; border-radius:var(--r); box-shadow:0 8px 30px rgba(0,0,0,.12); padding:18px 20px; }
+  .settings h4 { margin:0 0 10px; font-size:14px; }
+  .rules { display:flex; gap:6px; flex-wrap:wrap; font-size:13px; }
+  .rules label { display:inline-flex; gap:5px; align-items:center; padding:5px 10px; border-radius:999px; background:var(--soft); cursor:pointer; }
+  .rules label.off { color:var(--muted); text-decoration:line-through; background:#fff; box-shadow:inset 0 0 0 1px var(--line); }
+  .rules input { accent-color:var(--accent); margin:0; }
+  .thbox { margin-top:16px; font-size:13px; }
+  .thbox summary { cursor:pointer; font-weight:600; }
+  .thgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px 12px; margin:10px 0 4px; }
+  .thgrid label { display:flex; justify-content:space-between; gap:6px; align-items:center; color:var(--sub); }
+  .thgrid input { width:64px; height:30px; padding:0 8px; border:0; border-radius:8px; background:var(--soft); text-align:right; }
+  .thgrid input.changed { box-shadow:0 0 0 2px var(--accent); background:#fff; }
+
+  #map { height:100%; min-height:300px; position:relative; }
+  #mapCanvas { position:absolute; inset:0; }
+  .kpt { border-radius:50%; box-sizing:border-box; }
+  .ktip { background:#fff; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,.15); padding:4px 8px; font-size:12.5px; white-space:nowrap; transform:translateY(-10px); pointer-events:none; }
+  .klabel { transform:translateY(-16px); pointer-events:none; }
+  .kctl { position:absolute; top:10px; right:10px; z-index:10; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  .kctl > .btn { background:#fff; box-shadow:0 4px 16px rgba(0,0,0,.12); }
+  .kctl-panel { background:#fff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,.12); padding:10px 12px; font-size:13px; max-width:320px; max-height:60vh; overflow:auto; }
+  .kctl-panel label { display:flex; gap:6px; align-items:center; margin:3px 0; cursor:pointer; }
+  .kctl-panel hr { border:0; border-top:1px solid var(--line); margin:6px 0; }
+  #side { overflow:auto; padding:16px 16px 32px; background:var(--soft); }
+
+  /* cards */
+  .card { background:var(--card); border-radius:var(--r); padding:20px; margin-bottom:12px; }
+  .card h3 { font-size:15px; margin:0 0 12px; }
+  .card-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+  .card-head h3 { margin:0; }
+  h2 { font-size:20px; margin:8px 0 4px; letter-spacing:-0.02em; }
+  h3 { font-size:15px; margin:18px 0 8px; }
+  .sub { color:var(--sub); font-size:13px; }
+  .muted { color:var(--muted); font-size:12.5px; }
+  .back { background:none; border:0; color:var(--sub); cursor:pointer; padding:4px 0 12px; font-weight:600; }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:14px; }
+
+  .badge { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:8px; font-weight:700; font-size:13px; }
+  .badge.ok { background:var(--ok-bg); color:#03804a; } .badge.ng { background:var(--ng-bg); color:#d22030; } .badge.chk { background:var(--chk-bg); color:#c46a00; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:6px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .pill.ok{background:var(--ok-bg);color:#03804a} .pill.ng{background:var(--ng-bg);color:#d22030} .pill.chk{background:var(--chk-bg);color:#c46a00}
+  .pill.new { background:var(--accent-bg); color:var(--accent); }
+
+  .reasons { list-style:none; padding:0; margin:14px 0 0; display:grid; gap:6px; }
+  .reasons li { display:flex; gap:8px; align-items:flex-start; font-size:13.5px; }
+  .reasons li .dot { margin-top:7px; }
+
+  /* overview */
+  .stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+  .stat { background:var(--soft); border-radius:12px; padding:12px; }
+  .stat b { display:block; font-size:20px; letter-spacing:-0.02em; }
+  .stat span { font-size:12px; color:var(--sub); display:flex; align-items:center; gap:5px; }
+  .bars { width:100%; border-collapse:collapse; font-size:13px; }
+  .bars td { padding:5px 4px; vertical-align:middle; }
+  .bars tr { cursor:pointer; } .bars tr:hover td { background:var(--soft); }
+  .bars .bar { height:8px; background:var(--ng); border-radius:4px; opacity:.85; }
+  .bars .bar.chk { background:var(--chk); }
+  .bars td.n { text-align:right; width:44px; font-variant-numeric:tabular-nums; color:var(--sub); font-weight:600; }
+  ul.cand { list-style:none; padding:0; margin:0; }
+  ul.cand li { padding:10px 8px; margin:0 -8px; border-radius:10px; cursor:pointer; font-size:13.5px; display:flex; gap:10px; align-items:center; }
+  ul.cand li:hover { background:var(--soft); }
+  ul.cand li .nm { font-weight:600; } ul.cand li .rt { margin-left:auto; color:var(--muted); font-size:12px; white-space:nowrap; }
+  .rv { font-size:11px; padding:1px 6px; border-radius:6px; background:var(--accent-bg); color:var(--accent); font-weight:600; }
+  .sw { display:inline-block; width:12px; height:10px; vertical-align:middle; margin-right:5px; border-radius:2px; }
+
+  /* tables */
+  table.chk { width:100%; border-collapse:collapse; font-size:13px; }
+  table.chk td, table.chk th { padding:8px 4px; text-align:left; vertical-align:top; border-bottom:1px solid var(--soft); }
+  table.chk th { color:var(--muted); font-weight:500; font-size:12px; }
+  .p { color:var(--ok); font-weight:700 } .f { color:var(--ng); font-weight:700 } .u { color:var(--chk); font-weight:700 }
+  .est { color:var(--muted); font-size:11px; }
+  tr.off td { color:#b0b8c1; } tr.off td.f, tr.off td.u, tr.off td.p { color:#b0b8c1; font-weight:normal; }
+
+  details.more { border-top:1px solid var(--soft); margin-top:14px; padding-top:12px; }
+  details.more > summary { cursor:pointer; color:var(--sub); font-weight:600; font-size:13px; list-style:none; display:flex; justify-content:space-between; }
+  details.more > summary::after { content:'›'; transform:rotate(90deg); transition:transform .15s; color:var(--muted); }
+  details.more[open] > summary::after { transform:rotate(-90deg); }
+  details.more > summary::-webkit-details-marker { display:none; }
+  details.more > :not(summary) { margin-top:10px; }
+  .note { background:var(--soft); padding:10px 12px; border-radius:10px; font-size:13px; margin:8px 0; }
+  .note.warn { background:var(--chk-bg); }
+  pre.raw { white-space:pre-wrap; background:var(--soft); border-radius:10px; padding:10px 12px; font-family:inherit; font-size:12.5px; line-height:1.7; margin:0; }
+
+  /* VLM summary */
+  .verdict { border-radius:12px; padding:14px 16px; }
+  .verdict.ok { background:var(--ok-bg); } .verdict.ng { background:var(--ng-bg); } .verdict.chk { background:var(--chk-bg); }
+  .verdict .big { font-size:18px; font-weight:700; letter-spacing:-0.02em; }
+  .verdict.ok .big { color:#03804a } .verdict.ng .big { color:#d22030 } .verdict.chk .big { color:#c46a00 }
+  .verdict .why { font-size:13px; color:var(--sub); margin-top:2px; }
+  .checks { list-style:none; padding:0; margin:12px 0 0; display:grid; gap:10px; }
+  .checks li { display:flex; gap:12px; align-items:flex-start; }
+  .checks .ic { flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:800; color:#fff; }
+  .checks li.ok .ic { background:var(--ok) } .checks li.ng .ic { background:var(--ng) } .checks li.unk .ic { background:#b0b8c1 }
+  .checks b { display:block; font-size:14px; }
+  .checks small { display:block; color:var(--muted); font-size:12.5px; }
+  .gisline { margin-top:12px; font-size:13px; color:var(--sub); }
+  .poi { margin-top:10px; display:grid; gap:6px; }
+  .poi-row { display:flex; gap:6px; align-items:center; }
+  .poi-lab { font-size:13px; font-weight:600; white-space:nowrap; }
+  .poi-row select { flex:1; min-width:0; max-width:100%; }
+  .poi #poiEvidence:empty, .poi #poiStatus:empty { display:none; }
+  .andline { margin-top:8px; font-size:13px; color:var(--sub); display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .sec-tag { font-size:12px; font-weight:500; color:var(--muted); margin-left:6px; }
+  .splitline { display:flex; gap:12px; flex-wrap:wrap; align-items:center; font-size:13px; margin-top:10px; }
+  .splitline b { min-width:44px; } .splitline span { display:inline-flex; align-items:center; gap:5px; }
+  .vgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+  .vcol { background:var(--soft); border-radius:12px; padding:12px; min-width:0; display:flex; flex-direction:column; gap:6px; font-size:13px; }
+  .vcol .vhead { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .vcol ul { list-style:none; padding:0; margin:0; display:grid; gap:4px; }
+  .vcol li { display:flex; gap:6px; align-items:flex-start; } .vcol li .dot { margin-top:6px; }
+  .vcol .vwhy { line-height:1.45; }
+  .vcol .btn { align-self:flex-start; margin-top:2px; } .vcol .btn:not(.primary) { background:#fff; box-shadow:inset 0 0 0 1px var(--line, #dfe3e8); }
+  .vcol .status { margin:0; }
+  .tag { font-size:11px; color:var(--muted); background:var(--card, #fff); border-radius:4px; padding:0 4px; }
+  details.fold > summary { cursor:pointer; list-style:none; display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; font-size:15px; }
+  details.fold > summary::-webkit-details-marker { display:none; }
+  details.fold > summary::after { content:'›'; margin-left:auto; transform:rotate(90deg); transition:transform .15s; color:var(--muted); }
+  details.fold[open] > summary::after { transform:rotate(-90deg); }
+  details.fold[open] > summary { margin-bottom:10px; }
+  details.fold .sec-tag { margin-left:0; }
+  .src-head { font-size:12.5px; font-weight:600; margin:10px 0 2px; }
+
+  .conds { list-style:none; padding:0; margin:0; }
+  .conds li { display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:10px 0; border-top:1px solid var(--soft); }
+  .conds li:first-child { border-top:0; }
+  .conds .nm { font-size:13px; font-weight:600; } .conds .nm .cd { font-size:11px; color:var(--muted); font-weight:600; margin-right:4px; }
+  .conds .vl { font-size:13px; grid-column:1; } .conds .vl small { display:block; color:var(--muted); font-size:12px; }
+  .conds .st { grid-row:1 / span 2; grid-column:2; align-self:start; }
+  .conds li.pass .nm, .conds li.pass .vl { color:var(--sub); }
+  .conds li.off { opacity:.5; }
+  .kmap { height:260px; border-radius:12px; overflow:hidden; background:var(--soft); }
+  .krv { height:300px; border-radius:12px; overflow:hidden; background:var(--soft); margin-top:10px; }
+  .kdot { width:14px; height:14px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.25); box-sizing:border-box; }
+  .kdot.cand { background:var(--ng); }
+  .kdot.cam { background:var(--accent); }
+  .kdot.saved { width:26px; height:26px; background:rgba(255,255,255,.35); border:3px solid var(--accent); box-shadow:none; }
+  .kring { width:22px; height:22px; border:3px solid #e11; border-radius:50%; background:rgba(255,255,255,.5); box-sizing:border-box; }
+  .klegend { display:flex; flex-wrap:wrap; gap:4px 12px; margin:8px 0 0; font-size:12px; color:var(--muted); }
+  .klegend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:-1px; }
+  .photo { width:100%; border-radius:12px; display:block; margin-top:14px; background:var(--soft); }
+  .status { font-size:13px; color:var(--accent); font-weight:600; margin:10px 0 0; }
+  .status:empty { display:none; }
+  select.inline { height:32px; border-radius:8px; min-width:0; }
+  textarea { width:100%; min-height:64px; padding:10px 12px; border:0; border-radius:10px; background:var(--soft); resize:vertical; outline:none; }
+  textarea:focus { box-shadow:0 0 0 2px var(--accent); background:#fff; }
+  .btns { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+  label.check { display:flex; gap:8px; align-items:flex-start; font-size:13px; margin:10px 0; }
+
+  .leaflet-control-layers { border:0 !important; border-radius:12px !important; box-shadow:0 4px 16px rgba(0,0,0,.12) !important; font:13px/1.6 inherit; }
+  .leaflet-tooltip { font-family:inherit; border-radius:8px; border:0; box-shadow:0 4px 12px rgba(0,0,0,.15); }
+  .idlabel.hit { background:#191f28; color:#fff; border:0; border-radius:6px; padding:1px 6px; font-size:12.5px; font-weight:700; white-space:nowrap; }
+  #fFind.miss { box-shadow:0 0 0 2px var(--ng); }
   @media (max-width: 860px) {
     #app { grid-template-columns:1fr; grid-template-rows:auto 55vh auto; }
-    #side { border-left:0; border-top:1px solid var(--line); }
+    .search { width:100%; } .brand span { display:none; }
+    .stats { grid-template-columns:repeat(2, 1fr); }
   }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <strong>PUDO 후보 v0 · 강남역 500m</strong>
-    <label title="번호만 쳐도 됩니다. 여러 개는 쉼표로 (예: 403, 404, 732). Enter로 찾기. 주소창 #P0732 링크로도 열림">후보 찾기 <input id="fFind" placeholder="732 또는 403,404" size="14"></label>
-    <label>판정 <select id="fVerdict"><option value="">전체</option><option>가능</option><option>확인 필요</option><option>불가</option><option value="풀림">규칙 해제로 가능이 된 곳</option></select></label>
-    <label>도로 <select id="fRoad"><option value="">전체</option><option>대로</option><option>로</option><option>길</option></select></label>
-    <label>사유 <select id="fReason"><option value="">전체</option></select></label>
+    <div class="brand">PUDO<span>강남역 500m 승하차 후보</span></div>
+    <input id="fFind" class="search" placeholder="후보 찾기 · 732, 403" title="번호만 쳐도 됩니다. 여러 개는 쉼표로 (예: 403, 404, 732). Enter로 찾기. 주소창 #P0732 링크로도 열림">
+    <select id="fVerdict" aria-label="최종 판정"><option value="">최종 판정 전체</option><option value="가능">최종 가능</option><option value="확인 필요">최종 확인 필요</option><option value="불가">최종 불가</option><option value="풀림">규칙 해제로 가능</option></select>
+    <select id="fGis" aria-label="GIS 판정"><option value="">GIS 판정 전체</option><option value="가능">GIS 가능</option><option value="확인 필요">GIS 확인 필요</option><option value="불가">GIS 불가</option></select>
+    <select id="fPhoto" aria-label="로드뷰 판정" hidden><option value="">로드뷰 판정 전체</option><option value="가능">로드뷰 가능</option><option value="불가">로드뷰 불가</option><option value="판단 불가">로드뷰 판단 불가</option><option value="none">로드뷰 판정 없음</option><option value="todo">로드뷰 판독할 곳 (GIS 불가 제외)</option></select>
+    <select id="fReason" aria-label="사유"><option value="">사유 전체</option></select>
+    <select id="fRoad" aria-label="도로"><option value="">도로 전체</option><option>대로</option><option>로</option><option>길</option></select>
     <span class="sum" id="sum"></span>
-    <button id="btnExport">GeoJSON 내보내기</button>
-    <button id="btnHtml" hidden title="지금 조건(기준값·끈 규칙)의 결과를 서버 없이 열리는 HTML 파일로 저장">현재 조건 HTML 저장</button>
     <span id="busy"></span>
-    <div class="rules" id="rules" title="체크를 끄면 그 규칙을 빼고 다시 판정합니다. 끈 규칙 때문에 불가·확인 필요였던 곳이 풀립니다."></div>
-    <details class="thbox" id="thBox" hidden><summary>기준값 바꾸기 (m) · 바꾸면 서버가 다시 판정</summary><div class="thgrid" id="thInputs"></div></details>
+    <span class="spacer"></span>
+    <button class="btn" id="btnSettings" aria-expanded="false">규칙·기준값</button>
+    <button class="btn" id="btnExport">GeoJSON</button>
+    <button class="btn" id="btnHtml" hidden title="지금 조건(기준값·끈 규칙)의 결과를 서버 없이 열리는 HTML 파일로 저장">HTML 저장</button>
+    <div class="settings" id="settings" hidden>
+      <h4>적용 규칙</h4>
+      <div class="muted" style="margin-bottom:10px">끄면 그 규칙을 빼고 다시 판정합니다.</div>
+      <div class="rules" id="rules"></div>
+      <details class="thbox" id="thBox" hidden><summary>기준값 바꾸기 (m)</summary><div class="thgrid" id="thInputs"></div></details>
+    </div>
   </header>
-  <div id="map"></div>
+  <div id="map"><div id="mapCanvas"></div></div>
   <div id="side">
     <div id="overview"></div>
     <div id="detail" hidden></div>
@@ -143,29 +229,48 @@
 </div>
 <script>
 const LAYERS = (typeof PUDO_LAYERS === 'object' && PUDO_LAYERS) || {};
-const COLOR = {"가능":"#1a9850","확인 필요":"#f39c12","불가":"#d73027"};
+const COLOR = {"가능":"#12b76a","확인 필요":"#f79009","불가":"#f04452"};
 const PILL = {"가능":"ok","확인 필요":"chk","불가":"ng"};
-const REASONS = {H1:'H1 교차로', H2:'H2 횡단보도', H3:'H3 정류장', H4:'H4 소화전', H5:'H5 규제선·전용차로', H6:'H6 어린이보호구역', H7:'H7 안전지대', H8:'H8 택시승강장', P1:'P1 통과 폭·차로', A1:'A1 보도', A2:'A2 사진 판독'};
+const REASONS = {V1:'V1 사진 규제선', H1:'H1 교차로', H2:'H2 횡단보도', H3:'H3 정류장', H4:'H4 소화전', H5:'H5 규제선·전용차로', H6:'H6 어린이보호구역', H7:'H7 안전지대', H8:'H8 택시승강장', P1:'P1 통과 폭·차로', A1:'A1 보도', A2:'A2 사진 판독', A3:'A3 문 개방 공간', A4:'A4 보도 연결', A5:'A5 차량 출입 동선', A6:'A6 고정 시설 차단', H9:'H9 정차 금지 표지', V4:'V4 허용 조건'};
 const ROAD = {};   // 도로 유형 = 1:1000 도로명 끝 글자(대로·로·길) 그대로 표시
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const RULES = {H1:'교차로', H2:'횡단보도', H3:'정류장', H4:'소화전', H5:'규제선·전용차로', H6:'어린이보호구역', H7:'안전지대', H8:'택시승강장', P1:'통과 폭·차로', A1:'보도', A2:'차도 끝 접근 막힘(사진)', V0:'사진 대응'};
-const code = (reason) => String(reason).split(' ')[0];
+const RULES = {H1:'교차로', H2:'횡단보도', H3:'정류장', H4:'소화전', H5:'규제선·전용차로', H6:'어린이보호구역', H7:'안전지대', H8:'택시승강장', P1:'통과 폭·차로', A1:'보도', A2:'차도 끝 접근 막힘(사진)', V0:'사진 대응', H9:'사진 정차 금지 표지', A3:'문 개방 공간', A4:'보도 연결 경로', A5:'차량 출입 동선', A6:'고정 시설 차단', V4:'허용 조건 확인'};
+const code = (reason) => String(reason).startsWith('로드뷰') ? String(reason) : String(reason).split(' ')[0];
 // 규칙 해제: 끈 규칙의 불가·확인 필요 사유를 빼고 같은 방식(불가 사유 → 불가, 확인 사유 → 확인 필요, 없으면 가능)으로 다시 판정합니다.
 let off = new Set();
 try { off = new Set(JSON.parse(localStorage.getItem('pudo_rules_off') || '[]')); } catch (e) {}
 // 저장된 결과 파일(현재 조건 HTML 저장)은 만든 조건을 그대로 보여 줍니다.
 if (PUDO_META.rules_off && PUDO_META.rules_off.length) off = new Set(PUDO_META.rules_off);
 // 서버 모드: http로 열고 /api/meta가 응답하면 기준값을 바꿔 서버에서 다시 판정합니다.
-let SERVER = false, VLM_ENABLED = false, VLM_INFO = null, DEFAULT_TH = {...(PUDO_META.thresholds || {})}, thresholds = {...DEFAULT_TH};
+let PHOTO = {}, KAKAO_KEY = '', SERVER = false, VLM_ENABLED = false, DEFAULT_TH = {...(PUDO_META.thresholds || {})}, thresholds = {...DEFAULT_TH};
+const photoDrafts = new Map();
 const BASE = new Map(PUDO.features.map(f => [f.properties.id, f.properties.verdict]));   // 처음 불러온 판정 (비교 기준)
 const saveOff = () => { try { localStorage.setItem('pudo_rules_off', JSON.stringify([...off])); } catch (e) {} };
 const active = (reason) => !off.has(code(reason));
 const baseV = (p) => BASE.get(p.id) ?? p.verdict;
 const FR = (p) => p.fail_reasons.filter(active);
 const CR = (p) => p.check_reasons.filter(active);
-const V = (p) => FR(p).length ? '불가' : CR(p).length ? '확인 필요' : '가능';
-const released = (p) => V(p) === '가능' && baseV(p) !== '가능';
+// GIS 판정: 지도 규칙만 (켠 규칙의 불가 사유 → 불가, 확인 사유 → 확인 필요, 없으면 가능).
+const gisV = (p) => FR(p).length ? '불가' : CR(p).length ? '확인 필요' : '가능';
+// 로드뷰 판정에서 나온 사유 (GIS가 이미 불가면 붙이지 않음). 로드뷰 판정은 서버의 최신 사진 판독(PHOTO).
+// 사유는 걸린 항목별로 '로드뷰 불가 · 주차장 입구'처럼 나눕니다 (항목 이름은 pudo/vlm_pudo3.py ROADVIEW_FIELD_LABELS).
+const RV_NONE = '로드뷰 판정 없음', RV_NOTE = '사유 미기록';
+const RV_ITEMS = ['보도', '차도–보도 사이 고정 장애물', '주차장 입구', '연석 앞 규제선', '판독 실패', RV_NOTE];
+const rvFail = (item) => `로드뷰 불가 · ${item}`, rvUnsure = (item) => `로드뷰 판단 불가 · ${item}`;
+const rvItems = (p, key) => { const xs = (PHOTO[p.id] || {})[key] || []; return xs.length ? xs : [RV_NOTE]; };
+const rvFR = (p) => gisV(p) !== '불가' && photoV(p) === '불가' ? rvItems(p, 'fails').map(rvFail) : [];
+const rvCR = (p) => gisV(p) === '불가' ? [] : photoV(p) === null ? [RV_NONE]
+  : photoV(p) === '판단 불가' ? rvItems(p, 'unverified').map(rvUnsure) : [];
+// 사유 출처: GIS(지도 자료) / 로드뷰(AI 사진 판독) / 예전 사진 판독값을 GIS에 적용한 것(V·A·H9 코드).
+const OLD_PHOTO_CODES = new Set(['V0', 'V1', 'V4', 'H9', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6']);
+const SRC = (reason) => String(reason).startsWith('로드뷰') ? 'rv' : OLD_PHOTO_CODES.has(code(reason)) ? 'old' : 'gis';
+const SRC_LABEL = {gis:'GIS', rv:'로드뷰', old:'예전 사진 판독'};
+const SRC_NOTE = {gis:'지도 자료', rv:'AI가 로드뷰 사진 판독', old:'예전 사진 판독값을 GIS에 적용한 것'};
+const allFR = (p) => [...FR(p), ...rvFR(p)], allCR = (p) => [...CR(p), ...rvCR(p)];
+// 최종 판정 = GIS 판정 AND 로드뷰 판정: 하나라도 불가면 불가, 둘 다 가능일 때만 가능, 나머지는 확인 필요.
+const V = (p) => allFR(p).length ? '불가' : allCR(p).length ? '확인 필요' : '가능';
+const released = (p) => gisV(p) === '가능' && baseV(p) !== '가능';
 
 let reviews = {};
 try { reviews = JSON.parse(localStorage.getItem('pudo_reviews') || '{}'); } catch (e) {}
@@ -179,38 +284,156 @@ const displayName = (f) => poiName(f) || f.properties.id;
 const POI_TYPES = {1:'지하철 출구', 2:'버스정류장', 3:'건물·시설 출입구', 4:'상가 · 현장 확인 필요',
   5:'도로명 주소 출입구', 6:'교차로 모서리', 7:'구조물'};
 
-// 지도: CARTO는 키 없는 요청에 'API KEY REQUIRED' 타일을, OSM은 file://(Referer 없음)에 'Access blocked' 타일을 돌려줍니다.
-// 키 없이 열리는 브이월드(국토교통부) 배경지도를 기본으로 씁니다.
-const map = L.map('map', {preferCanvas:true}).setView(PUDO_META.center, 16);
-const vworld = L.tileLayer('https://xdworld.vworld.kr/2d/Base/service/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© 브이월드(국토교통부)'});
-const vworldSat = L.tileLayer('https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg', {maxZoom:19, attribution:'© 브이월드(국토교통부)'});
-const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'});
-vworld.addTo(map);
-L.circle(PUDO_META.center, {radius:PUDO_META.radius_m, color:'#333', weight:1, dashArray:'4 4', fill:false, interactive:false}).addTo(map);
+// ---- 메인 지도 ----
+// 서버로 열고 카카오 JS 키가 있으면 카카오맵 SDK를 씁니다. 파일로 열었거나(file://, HTML 저장본) 카카오를 못 불러오면
+// Leaflet + 브이월드(국토교통부) 배경지도로 엽니다. 두 방식 모두 아래 같은 함수(map.dot/line/label/geo/setView/fit)로 그립니다.
+// (CARTO는 키 없는 요청에 'API KEY REQUIRED' 타일을, OSM은 file://(Referer 없음)에 'Access blocked' 타일을 돌려줍니다.)
+let map = null;
+const OVERLAYS = [
+  ['교차로 면 (가장자리 5m 금지)', '#f4a259', 'intersection', {color:'#d9480f', weight:1, fillColor:'#f4a259', fillOpacity:.35}, true],
+  ['어린이보호구역 (경찰청 경계, 없으면 추정 구간)', '#2b8a3e', 'child_zone', {color:'#2b8a3e', weight:3, opacity:.7, fillOpacity:.25}, true],
+  ['보도 (1:1000 수치지형도)', '#748ffc', 'sidewalk', {color:'#4263eb', weight:1, fillColor:'#748ffc', fillOpacity:.4}, false],
+  ['보호구역 근거 (표지·노면)', '#69db7c', 'child_zone_evidence', {color:'#2b8a3e', fillColor:'#69db7c', fillOpacity:1, weight:1, radius:3, interactive:true}, false],
+  ['주정차금지선 (T-GIS 2021)', '#e8b500', 'no_stop_line', {color:'#e8b500', weight:3, opacity:.8}, false],
+  ['횡단보도', '#4dabf7', 'crosswalk', {color:'#1c7ed6', fillColor:'#4dabf7', fillOpacity:1, weight:1, radius:3}, false],
+  ['버스정류장', '#9775fa', 'bus', {color:'#6741d9', fillColor:'#9775fa', fillOpacity:1, weight:1, radius:4}, false],
+  ['소화전', '#ff6b6b', 'hydrant', {color:'#c92a2a', fillColor:'#ff6b6b', fillOpacity:1, weight:1, radius:3}, false],
+  ['택시승차대', '#fcc419', 'taxi_stand', {color:'#e67700', fillColor:'#fcc419', fillOpacity:1, weight:1, radius:5, interactive:true}, true],
+  ['카카오 가능 지점 (로드뷰 검증)', '#1c3fd8', 'kakao_ok', {color:'#0026b3', fillColor:'#1c3fd8', fillOpacity:.5, weight:5, opacity:.6, radius:8, interactive:true}, true],
+].filter(([, , name]) => LAYERS[name] && LAYERS[name].features && LAYERS[name].features.length);
+const swatchLabel = (label, swatch) => `<span class="sw" style="background:${swatch}"></span>${esc(label)}`;
+// 지울 수 있는 지도 요소 묶음 (후보 점, 찾기 표시 등)
+const group = () => { const items = []; return {add: (h) => (items.push(h), h), clear: () => items.splice(0).forEach(h => h.remove())}; };
 
-function overlay(name, style) {
-  const fc = LAYERS[name];
-  if (!fc || !fc.features || !fc.features.length) return null;
-  return L.geoJSON(fc, {
-    style: () => style,
-    pointToLayer: (f, ll) => L.circleMarker(ll, {...style, radius: style.radius || 3}),
-    onEachFeature: (f, l) => { if (f.properties && f.properties.label) l.bindTooltip(esc(f.properties.label)); },
-    interactive: !!style.interactive,
+function leafletMap() {
+  const m = L.map('mapCanvas', {preferCanvas:true}).setView(PUDO_META.center, 16);
+  const vworld = L.tileLayer('https://xdworld.vworld.kr/2d/Base/service/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© 브이월드(국토교통부)'});
+  const vworldSat = L.tileLayer('https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg', {maxZoom:19, attribution:'© 브이월드(국토교통부)'});
+  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'});
+  vworld.addTo(m);
+  L.circle(PUDO_META.center, {radius:PUDO_META.radius_m, color:'#333', weight:1, dashArray:'4 4', fill:false, interactive:false}).addTo(m);
+  const wrap = (l) => ({remove: () => m.removeLayer(l), front: () => l.bringToFront && l.bringToFront()});
+  const overlays = {};
+  OVERLAYS.forEach(([label, swatch, name, style, on]) => {
+    const l = L.geoJSON(LAYERS[name], {
+      style: () => style,
+      pointToLayer: (f, ll) => L.circleMarker(ll, {...style, radius: style.radius || 3}),
+      onEachFeature: (f, l) => { if (f.properties && f.properties.label) l.bindTooltip(esc(f.properties.label)); },
+      interactive: !!style.interactive,
+    });
+    overlays[swatchLabel(label, swatch)] = l; if (on) l.addTo(m);
   });
+  L.control.layers({'브이월드 지도': vworld, '브이월드 위성': vworldSat, 'OSM (서버로 열 때만)': osm}, overlays, {collapsed:true, position:'topright'}).addTo(m);
+  return {
+    kind: 'leaflet',
+    setView: (lat, lon, z) => m.setView([lat, lon], z),
+    zoom: () => m.getZoom(),
+    fit: (pts) => m.fitBounds(L.latLngBounds(pts).pad(0.4), {maxZoom:19}),
+    dot: (lat, lon, o) => {
+      const l = L.circleMarker([lat, lon], {radius:o.r, color:o.color, weight:o.weight, fill:!!o.fill, fillColor:o.fill, fillOpacity:o.fillOpacity ?? 1, interactive:!!(o.onClick || o.tip)});
+      if (o.tip) l.bindTooltip(esc(o.tip)); if (o.onClick) l.on('click', o.onClick);
+      return wrap(l.addTo(m));
+    },
+    label: (lat, lon, text) => wrap(L.tooltip({permanent:true, direction:'top', offset:[0, -12], className:'idlabel hit', interactive:false}).setLatLng([lat, lon]).setContent(esc(text)).addTo(m)),
+    line: (pts, o) => wrap(L.polyline(pts, {color:o.color, weight:o.weight || 3, dashArray:o.dash ? '5 5' : null, interactive:false}).addTo(m)),
+  };
 }
-const overlays = {};
-const addOverlay = (label, swatch, layer, on) => { if (!layer) return; overlays[`<span class="sw" style="background:${swatch}"></span>${label}`] = layer; if (on) layer.addTo(map); };
-addOverlay('교차로 면 (가장자리 5m 금지)', '#f4a259', overlay('intersection', {color:'#d9480f', weight:1, fillColor:'#f4a259', fillOpacity:.35}), true);
-addOverlay('어린이보호구역 (경찰청 경계, 없으면 추정 구간)', '#2b8a3e', overlay('child_zone', {color:'#2b8a3e', weight:3, opacity:.7, fillOpacity:.25}), true);
-addOverlay('보도 (1:1000 수치지형도)', '#748ffc', overlay('sidewalk', {color:'#4263eb', weight:1, fillColor:'#748ffc', fillOpacity:.4}), false);
-addOverlay('보호구역 근거 (표지·노면)', '#69db7c', overlay('child_zone_evidence', {color:'#2b8a3e', fillColor:'#69db7c', fillOpacity:1, weight:1, radius:3, interactive:true}), false);
-addOverlay('주정차금지선 (T-GIS 2021)', '#e8b500', overlay('no_stop_line', {color:'#e8b500', weight:3, opacity:.8}), false);
-addOverlay('횡단보도', '#4dabf7', overlay('crosswalk', {color:'#1c7ed6', fillColor:'#4dabf7', fillOpacity:1, weight:1, radius:3}), false);
-addOverlay('버스정류장', '#9775fa', overlay('bus', {color:'#6741d9', fillColor:'#9775fa', fillOpacity:1, weight:1, radius:4}), false);
-addOverlay('소화전', '#ff6b6b', overlay('hydrant', {color:'#c92a2a', fillColor:'#ff6b6b', fillOpacity:1, weight:1, radius:3}), false);
-addOverlay('택시승차대', '#fcc419', overlay('taxi_stand', {color:'#e67700', fillColor:'#fcc419', fillOpacity:1, weight:1, radius:5, interactive:true}), true);
-addOverlay('카카오 가능 지점 (로드뷰 검증)', '#1c3fd8', overlay('kakao_ok', {color:'#0026b3', fillColor:'#1c3fd8', fillOpacity:.5, weight:5, opacity:.6, radius:8, interactive:true}), true);
-L.control.layers({'브이월드 지도': vworld, '브이월드 위성': vworldSat, 'OSM (서버로 열 때만)': osm}, overlays, {collapsed:false, position:'topright'}).addTo(map);
+
+function kakaoMap() {
+  const K = kakao.maps, ll = (lat, lon) => new K.LatLng(lat, lon);
+  // 카카오 레벨 1 ≈ 0.25m/px ≈ Leaflet 19 → 레벨 = 20 - 줌
+  const toLevel = (z) => Math.min(14, Math.max(1, 20 - Math.round(z)));
+  const m = new K.Map($('mapCanvas'), {center: ll(...PUDO_META.center), level: toLevel(16)});
+  m.addControl(new K.ZoomControl(), K.ControlPosition.BOTTOMRIGHT);
+  window.addEventListener('resize', () => m.relayout());
+  new K.Circle({map: m, center: ll(...PUDO_META.center), radius: PUDO_META.radius_m, strokeWeight: 1, strokeColor: '#333', strokeStyle: 'dash', fillOpacity: 0});
+
+  // 마우스를 올리면 뜨는 설명 (하나를 돌려 씀)
+  const tipEl = document.createElement('div'); tipEl.className = 'ktip';
+  const tip = new K.CustomOverlay({content: tipEl, xAnchor: 0.5, yAnchor: 1, zIndex: 50});
+  const showTip = (pos, text) => { tipEl.textContent = text; tip.setPosition(pos); tip.setMap(m); };
+  const hideTip = () => tip.setMap(null);
+  const hover = (obj, text) => { if (!text) return;
+    K.event.addListener(obj, 'mouseover', (e) => showTip(e.latLng, text)); K.event.addListener(obj, 'mouseout', hideTip); };
+
+  const makeDot = (lat, lon, o) => {
+    const d = document.createElement('div'), pos = ll(lat, lon), w = o.weight ?? 1;
+    d.className = 'kpt';
+    d.style.cssText = `width:${2 * o.r + w}px;height:${2 * o.r + w}px;border:${w}px solid ${o.color};`
+      + `background:${o.fill ? `color-mix(in srgb, ${o.fill} ${Math.round(100 * (o.fillOpacity ?? 1))}%, transparent)` : 'transparent'};`
+      + (o.onClick ? 'cursor:pointer;' : '') + (o.onClick || o.tip ? '' : 'pointer-events:none;');
+    if (o.tip) { d.addEventListener('mouseenter', () => showTip(pos, o.tip)); d.addEventListener('mouseleave', hideTip); }
+    if (o.onClick) d.addEventListener('click', (e) => { e.stopPropagation(); hideTip(); o.onClick(); });
+    return new K.CustomOverlay({position: pos, content: d, xAnchor: 0.5, yAnchor: 0.5, zIndex: o.z || 1, clickable: !!o.onClick});
+  };
+  const shown = (obj) => { obj.setMap(m); return {remove: () => obj.setMap(null), front: () => {}}; };
+  const ring = (coords) => coords.map(([lon, lat]) => ll(lat, lon));
+
+  // GeoJSON 근거 레이어 → 카카오 도형 (꺼 두었다가 켜고 끔)
+  function geo(fc, s) {
+    const objs = [];
+    const stroke = {strokeWeight: s.weight ?? 3, strokeColor: s.color, strokeOpacity: s.opacity ?? 1};
+    const add = (g, label) => {
+      if (!g) return;
+      const tipText = s.interactive ? label : '';
+      if (g.type === 'GeometryCollection') return g.geometries.forEach(x => add(x, label));
+      if (g.type === 'Point') { objs.push(makeDot(g.coordinates[1], g.coordinates[0], {r: s.radius || 3, color: s.color, weight: s.weight ?? 3, fill: s.fillColor || s.color, fillOpacity: s.fillOpacity ?? 0.2, tip: tipText})); return; }
+      if (g.type === 'MultiPoint') return g.coordinates.forEach(c => add({type: 'Point', coordinates: c}, label));
+      if (g.type === 'LineString' || g.type === 'MultiLineString') {
+        (g.type === 'LineString' ? [g.coordinates] : g.coordinates).forEach(c => { const o = new K.Polyline({path: ring(c), ...stroke}); hover(o, tipText); objs.push(o); });
+        return;
+      }
+      if (g.type === 'Polygon' || g.type === 'MultiPolygon') {
+        (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).forEach(rings => {
+          const o = new K.Polygon({path: rings.map(ring), ...stroke, fillColor: s.fillColor || s.color, fillOpacity: s.fillOpacity ?? 0.2});
+          hover(o, tipText); objs.push(o);
+        });
+      }
+    };
+    fc.features.forEach(f => add(f.geometry, f.properties && f.properties.label));
+    return {show: (on) => objs.forEach(o => o.setMap(on ? m : null))};
+  }
+
+  // 오른쪽 위 지도 종류·레이어 선택
+  const ctl = document.createElement('div'); ctl.className = 'kctl';
+  ctl.innerHTML = `<button class="btn sm" data-k="toggle" aria-expanded="false">지도 · 레이어</button><div class="kctl-panel" hidden>
+    <label><input type="radio" name="kbase" value="ROADMAP" checked> 카카오 지도</label>
+    <label><input type="radio" name="kbase" value="HYBRID"> 스카이뷰 (위성)</label>
+    <label><input type="checkbox" data-k="rvline"> 로드뷰 있는 길</label><hr>
+    ${OVERLAYS.map(([label, swatch, , , on], i) => `<label><input type="checkbox" data-ov="${i}" ${on ? 'checked' : ''}> ${swatchLabel(label, swatch)}</label>`).join('')}</div>`;
+  $('map').appendChild(ctl);
+  const panel = ctl.querySelector('.kctl-panel'), toggle = ctl.querySelector('[data-k="toggle"]');
+  toggle.onclick = () => { panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', String(!panel.hidden)); };
+  ctl.querySelectorAll('input[name="kbase"]').forEach(r => r.onchange = () => m.setMapTypeId(K.MapTypeId[r.value]));
+  ctl.querySelector('[data-k="rvline"]').onchange = (e) => e.target.checked ? m.addOverlayMapTypeId(K.MapTypeId.ROADVIEW) : m.removeOverlayMapTypeId(K.MapTypeId.ROADVIEW);
+  const layers = OVERLAYS.map(([, , name, style, on]) => { const g = geo(LAYERS[name], style); if (on) g.show(true); return g; });
+  ctl.querySelectorAll('input[data-ov]').forEach(box => box.onchange = () => layers[box.dataset.ov].show(box.checked));
+
+  return {
+    kind: 'kakao',
+    setView: (lat, lon, z) => { m.setLevel(toLevel(z)); m.setCenter(ll(lat, lon)); },
+    zoom: () => 20 - m.getLevel(),
+    fit: (pts) => { const b = new K.LatLngBounds(); pts.forEach(([lat, lon]) => b.extend(ll(lat, lon))); m.setBounds(b, 80, 80, 80, 80); },
+    dot: (lat, lon, o) => shown(makeDot(lat, lon, o)),
+    label: (lat, lon, text) => {
+      const d = document.createElement('div'); d.className = 'idlabel hit klabel'; d.textContent = text;
+      return shown(new K.CustomOverlay({position: ll(lat, lon), content: d, xAnchor: 0.5, yAnchor: 1, zIndex: 20}));
+    },
+    line: (pts, o) => shown(new K.Polyline({path: pts.map(([lat, lon]) => ll(lat, lon)), strokeWeight: o.weight || 3, strokeColor: o.color, strokeOpacity: 1, strokeStyle: o.dash ? 'shortdash' : 'solid'})),
+  };
+}
+
+async function initMap() {
+  if (SERVER && KAKAO_KEY) {
+    try {
+      await Promise.race([loadKakao(), new Promise((_, no) => setTimeout(() => no(new Error('8초 안에 응답이 없습니다.')), 8000))]);
+      map = kakaoMap(); return;
+    } catch (e) {
+      $('busy').textContent = `카카오 지도를 못 불러와 브이월드 지도로 엽니다. ${e.message} 카카오 콘솔 JavaScript SDK 도메인에 ${location.origin}이 있는지 확인하세요.`;
+    }
+  }
+  map = leafletMap();
+}
 
 // 규칙 목록은 처음 불러온 판정(기본 조건)에 나온 규칙 코드로 한 번만 만듭니다.
 // 끈 규칙은 서버 판정 결과에서 사유가 빠지므로, 매번 결과에서 다시 만들면 목록에서 사라집니다.
@@ -218,8 +441,8 @@ const PRESENT = new Set(off);
 PUDO.features.forEach(f => [...f.properties.fail_reasons, ...f.properties.check_reasons].forEach(r => PRESENT.add(code(r))));
 function drawRules() {
   const keys = Object.keys(RULES).filter(k => PRESENT.has(k));
-  $('rules').innerHTML = `<b>적용 규칙</b>` + keys.map(k => `<label class="${off.has(k) ? 'off' : ''}"><input type="checkbox" data-rule="${k}" ${off.has(k) ? '' : 'checked'}> ${k} ${esc(RULES[k])}</label>`).join('')
-    + ` <button id="rulesAll">모두 적용</button>`;
+  $('rules').innerHTML = keys.map(k => `<label class="${off.has(k) ? 'off' : ''}"><input type="checkbox" data-rule="${k}" ${off.has(k) ? '' : 'checked'}> ${k} ${esc(RULES[k])}</label>`).join('')
+    + ` <button class="btn sm" id="rulesAll">모두 켜기</button>`;
   $('rules').querySelectorAll('input[data-rule]').forEach(box => box.onchange = () => {
     box.checked ? off.delete(box.dataset.rule) : off.add(box.dataset.rule);
     saveOff(); drawRules(); refresh();
@@ -246,7 +469,7 @@ async function refresh() {
 function drawThresholds() {
   $('thInputs').innerHTML = Object.entries(DEFAULT_TH).map(([k, v]) =>
     `<label>${esc(k)} <input type="number" min="0" step="0.5" data-th="${esc(k)}" value="${esc(thresholds[k])}" class="${thresholds[k] !== v ? 'changed' : ''}"></label>`).join('')
-    + ` <button id="thReset">기본값으로</button>`;
+    + ` <button class="btn sm" id="thReset">기본값으로</button>`;
   $('thInputs').querySelectorAll('input[data-th]').forEach(input => input.onchange = () => {
     const value = Number(input.value);
     if (!Number.isFinite(value) || value < 0) { input.value = thresholds[input.dataset.th]; return; }
@@ -255,6 +478,16 @@ function drawThresholds() {
   $('thReset').onclick = () => { thresholds = {...DEFAULT_TH}; drawThresholds(); refresh(); };
 }
 
+// 후보별 최신 사진 판정 (목록 필터용). 배치 판독이 도는 동안에도 반영되게 1분마다 다시 읽음.
+async function loadPhotoSummary() {
+  try {
+    const res = await fetch('/api/vlm/summary'); if (!res.ok) return;
+    PHOTO = (await res.json()).photo || {};
+    draw(); if (selected) show(selected);
+  } catch (e) { /* 요약은 필터용 보조 기능 */ }
+}
+const photoV = (p) => (PHOTO[p.id] || {}).verdict || null;
+
 async function connectServer() {
   if (!location.protocol.startsWith('http')) return;
   try {
@@ -262,78 +495,115 @@ async function connectServer() {
     if (!res.ok) return;
     const meta = await res.json();
     SERVER = true; DEFAULT_TH = meta.thresholds; thresholds = {...DEFAULT_TH};
-    VLM_ENABLED = !!meta.vlm; VLM_INFO = meta.vlm_info;
+    VLM_ENABLED = !!meta.vlm; KAKAO_KEY = meta.kakao_js_key || '';
+    if (VLM_ENABLED) { $('fPhoto').hidden = false; loadPhotoSummary(); setInterval(loadPhotoSummary, 60000); }
     $('thBox').hidden = false; $('btnHtml').hidden = false;
     drawThresholds();
-    if (off.size) refresh();
-    else if (selected) show(selected);
   } catch (e) { /* 서버 없이 연 경우 */ }
 }
 drawRules();
+$('btnSettings').onclick = (e) => { e.stopPropagation(); const open = $('settings').hidden; $('settings').hidden = !open; $('btnSettings').setAttribute('aria-expanded', String(open)); };
+document.addEventListener('click', (e) => { if (!$('settings').hidden && !e.composedPath().includes($('settings'))) { $('settings').hidden = true; $('btnSettings').setAttribute('aria-expanded', 'false'); } });
 
 // 사유 필터 옵션
-for (const [k, label] of Object.entries(REASONS)) {
-  const o = document.createElement('option'); o.value = k; o.textContent = label; $('fReason').appendChild(o);
+// 사유 필터: GIS / 로드뷰 / 예전 사진 판독으로 묶고, 고른 뒤에도 출처가 보이게 이름 앞에 출처를 붙임.
+for (const [src, items] of [
+    ['gis', Object.entries(REASONS).filter(([k]) => SRC(k) === 'gis')],
+    ['rv', [[RV_NONE, RV_NONE], ...RV_ITEMS.map(i => [rvFail(i), rvFail(i)]), ...RV_ITEMS.map(i => [rvUnsure(i), rvUnsure(i)])]]]) {
+  const group = document.createElement('optgroup'); group.label = `${SRC_LABEL[src]} (${SRC_NOTE[src]})`;
+  for (const [k, label] of items) {
+    const o = document.createElement('option'); o.value = k; o.textContent = src === 'rv' ? label : `${SRC_LABEL[src]} · ${label}`; group.appendChild(o);
+  }
+  $('fReason').appendChild(group);
 }
 
 let layer = null, selected = null, selectedRing = null, poiGuide = null;
+let reasonKind = '';   // 개요 막대로 고른 사유: 'ng'=불가 사유만, 'chk'=확인 필요 사유만, ''=둘 다 (사유 목록에서 고름)
 function filtered() {
-  const v = $('fVerdict').value, r = $('fRoad').value, why = $('fReason').value;
+  const v = $('fVerdict').value, g = $('fGis').value, r = $('fRoad').value, why = $('fReason').value, ph = $('fPhoto').value;
   return PUDO.features.filter(f => { const p = f.properties;
     if (v === '풀림' ? !released(p) : (v && V(p) !== v)) return false;
+    if (g && gisV(p) !== g) return false;
     if (r && p.road_type !== r) return false;
-    if (why && ![...FR(p), ...CR(p)].some(x => code(x) === why)) return false;
+    if (why && ![...(reasonKind === 'chk' ? [] : allFR(p)), ...(reasonKind === 'ng' ? [] : allCR(p))].some(x => code(x) === why)) return false;
+    if (ph && (ph === 'todo' ? (gisV(p) === '불가' || photoV(p) !== null) : ph === 'none' ? photoV(p) !== null : photoV(p) !== ph)) return false;
     return true; });
 }
 function draw() {
-  if (layer) map.removeLayer(layer);
+  if (!map) return;
+  if (!layer) layer = group();
+  layer.clear();
   const fs = filtered();
-  layer = L.geoJSON({type:'FeatureCollection', features:fs}, {
-    pointToLayer: (f, ll) => released(f.properties)
-      ? L.circleMarker(ll, {radius:6, color:'#0b3d1f', weight:2, fillColor:COLOR['가능'], fillOpacity:1})
-      : L.circleMarker(ll, {radius:5, color:'#333', weight:0.5, fillColor:COLOR[V(f.properties)], fillOpacity:0.9}),
-    onEachFeature: (f, l) => { l.on('click', () => show(f)); l.bindTooltip(`${esc(displayName(f))} · ${esc(V(f.properties))}`); },
-  }).addTo(map);
+  fs.forEach(f => {
+    const p = f.properties, [lon, lat] = f.geometry.coordinates;
+    const style = released(p) ? {r:6, color:'#0b3d1f', weight:2, fill:COLOR['가능'], fillOpacity:1, z:3}
+      : {r:5, color:'#333', weight:0.5, fill:COLOR[V(p)], fillOpacity:0.9, z:2};
+    layer.add(map.dot(lat, lon, {...style, tip:`${displayName(f)} · 최종 ${V(p)} (GIS ${gisV(p)} · 로드뷰 ${photoV(p) || '없음'})`, onClick: () => show(f)}));
+  });
   const c = {}; fs.forEach(f => c[V(f.properties)] = (c[V(f.properties)] || 0) + 1);
   const freed = fs.filter(f => released(f.properties)).length;
-  $('sum').innerHTML = `후보 ${fs.length} <span class="pill ok">가능 ${c['가능']||0}</span> <span class="pill chk">확인 ${c['확인 필요']||0}</span> <span class="pill ng">불가 ${c['불가']||0}</span>`
-    + (off.size ? ` <span class="pill new">해제로 가능 +${freed}</span>` : '');
+  $('sum').innerHTML = off.size ? `<span class="pill new">규칙 해제로 가능 +${freed}</span>` : '';
   overview(fs);
-  if (selected) { if (selectedRing) selectedRing.bringToFront(); }
+  if (selected && selectedRing) selectedRing.front();
 }
 
+// 사유 막대를 출처(GIS / 로드뷰 / 예전 사진 판독)별로 나눠 그립니다.
+function srcBars(counts, total, cls) {
+  const groups = ['gis', 'rv', 'old'].map(src => [src, Object.fromEntries(Object.entries(counts).filter(([k]) => SRC(k) === src))])
+    .filter(([, c]) => Object.keys(c).length);
+  if (!groups.length) return '<div class="muted">없음</div>';
+  return groups.map(([src, c]) => `<div class="src-head">${esc(SRC_LABEL[src])}<span class="sec-tag">${esc(SRC_NOTE[src])}</span></div>${bars(c, total, cls)}`).join('');
+}
 function bars(counts, total, cls) {
   const rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   if (!rows.length) return '<div class="muted">없음</div>';
   const max = rows[0][1];
-  return `<table class="bars">${rows.map(([k, n]) => `<tr data-reason="${esc(k)}"><td style="width:150px">${esc(REASONS[k] || k)}</td><td><div class="bar ${cls}" style="width:${(100 * n / max).toFixed(0)}%"></div></td><td class="n">${n}</td></tr>`).join('')}</table>`;
+  return `<table class="bars">${rows.map(([k, n]) => `<tr data-reason="${esc(k)}" data-kind="${cls || 'ng'}"><td style="width:150px">${esc(REASONS[k] || k)}</td><td><div class="bar ${cls}" style="width:${(100 * n / max).toFixed(0)}%"></div></td><td class="n">${n}</td></tr>`).join('')}</table>`;
 }
 function overview(fs) {
   if (!$('detail').hidden) return;
   const fail = {}, need = {};
   fs.forEach(f => { const p = f.properties;
-    new Set(FR(p).map(code)).forEach(k => fail[k] = (fail[k] || 0) + 1);
-    new Set(CR(p).map(code)).forEach(k => need[k] = (need[k] || 0) + 1); });
+    new Set(allFR(p).map(code)).forEach(k => fail[k] = (fail[k] || 0) + 1);
+    // '로드뷰 판정 없음'은 사유가 아니라 할 일이라 아래 '로드뷰 판독할 곳'에서 따로 보여 줌
+    new Set(allCR(p).map(code)).forEach(k => { if (k !== RV_NONE) need[k] = (need[k] || 0) + 1; }); });
+  const gcnt = (v) => fs.filter(f => gisV(f.properties) === v).length;
+  const rvTarget = fs.filter(f => gisV(f.properties) !== '불가');
+  const rvDone = rvTarget.filter(f => photoV(f.properties) !== null).length;
+  const todo = rvTarget.filter(f => photoV(f.properties) === null);
   const good = fs.filter(f => V(f.properties) === '가능');
   const freed = good.filter(f => released(f.properties));
-  const near = fs.filter(f => V(f.properties) === '확인 필요').sort((a, b) => CR(a.properties).length - CR(b.properties).length).slice(0, 15);
+  const near = fs.filter(f => V(f.properties) === '확인 필요').sort((a, b) => allCR(a.properties).length - allCR(b.properties).length).slice(0, 15);
   const reviewed = Object.keys(reviews).length;
   const item = (f) => { const p = f.properties, rv = reviews[p.id];
-    return `<li data-id="${esc(p.id)}"><span class="pill ${PILL[V(p)]}">${esc(V(p))}</span><b>${esc(displayName(f))}</b> ${esc(p.name || '(이름 없음)')} <span class="muted">${esc(ROAD[p.road_type] || p.road_type)}</span>${rv ? ` <span class="rv">${esc(rv.review || '메모')}</span>` : ''}${V(p) === '확인 필요' ? ` <span class="muted">· 확인 ${CR(p).length}건</span>` : ''}</li>`; };
+    return `<li data-id="${esc(p.id)}"><i class="dot ${PILL[V(p)]}"></i><span><span class="nm">${esc(displayName(f))}</span> <span class="muted">${esc(p.name || '이름 없음')}</span></span>${rv ? `<span class="rv">${esc(rv.review || '메모')}</span>` : ''}<span class="rt">GIS ${esc(gisV(p))} · 로드뷰 ${esc(photoV(p) || '없음')}</span></li>`; };
+  const cnt = (v) => fs.filter(f => V(f.properties) === v).length;
   $('overview').innerHTML = `
-    <h2>판정 개요</h2>
-    <div class="muted">지도의 점이나 아래 목록을 누르면 판정 근거가 나옵니다. 사유 막대를 누르면 그 사유로 걸린 후보만 봅니다. 검토 ${reviewed}건 저장됨.</div>
-    <div class="note">기본 판정은 지도 데이터만 사용합니다. <b>교차로</b>는 도로교통법 제32조(교차로 안, 가장자리 5m)를 차도 폭으로 추정한 교차로 면에 적용하고, <b>어린이보호구역</b>은 서울시 T-GIS 표지(시작·해제)와 노면 문자표시로 복원한 추정 구간입니다. 오른쪽 위 레이어에서 근거를 켜고 끌 수 있습니다.</div>
-    <h3>불가 사유 (후보 수)</h3>${bars(fail, fs.length, '')}
-    <h3>확인 필요 사유</h3>${bars(need, fs.length, 'chk')}
-    ${off.size ? `<div class="note">해제한 규칙: <b>${[...off].map(k => esc(`${k} ${RULES[k] || ''}`)).join(', ')}</b>. 이 규칙의 사유를 빼고 다시 판정한 결과입니다. 굵은 테두리 초록 점이 해제로 새로 가능해진 곳입니다.</div>
-    <h3>규칙 해제로 새로 가능해진 곳 ${freed.length}곳</h3><ul class="cand">${freed.map(item).join('') || '<li class="muted">없음</li>'}</ul>` : ''}
-    <h3>가능 ${good.length}곳</h3><ul class="cand">${good.map(item).join('') || '<li class="muted">없음</li>'}</ul>
-    <h3>확인 필요 중 확인 항목이 적은 곳</h3><ul class="cand">${near.map(item).join('') || '<li class="muted">없음</li>'}</ul>
-    <h3>범례</h3>
-    <div class="legend"><span class="pill ok">가능</span> 모든 조건 통과 &nbsp; <span class="pill chk">확인 필요</span> 값이 없거나 추정값 &nbsp; <span class="pill ng">불가</span> 법규·물리 조건 위반<br>
-    <span class="muted">"(추정)" 표시는 차로 수·폭·보도처럼 지도에서 추정한 값입니다.</span></div>`;
-  $('overview').querySelectorAll('tr[data-reason]').forEach(tr => tr.onclick = () => { $('fReason').value = tr.dataset.reason; draw(); });
+    <section class="card">
+      <h3>판정 개요</h3>
+      <div class="stats">
+        <div class="stat"><span>전체 후보</span><b>${fs.length}</b></div>
+        <div class="stat"><span><i class="dot ok"></i>가능</span><b>${cnt('가능')}</b></div>
+        <div class="stat"><span><i class="dot chk"></i>확인 필요</span><b>${cnt('확인 필요')}</b></div>
+        <div class="stat"><span><i class="dot ng"></i>불가</span><b>${cnt('불가')}</b></div>
+      </div>
+      <div class="splitline"><b>GIS</b><span><i class="dot ok"></i>가능 ${gcnt('가능')}</span><span><i class="dot chk"></i>확인 필요 ${gcnt('확인 필요')}</span><span><i class="dot ng"></i>불가 ${gcnt('불가')}</span></div>
+      ${VLM_ENABLED ? `<div class="splitline"><b>로드뷰</b><span>판독 ${rvDone} / ${rvTarget.length}곳</span><span class="muted">GIS 불가는 판독 대상에서 뺌</span></div>` : ''}
+      <div class="muted" style="margin-top:10px">최종은 GIS와 로드뷰가 둘 다 가능일 때만 가능입니다. 지도의 점이나 목록을 누르면 근거가 나옵니다.${reviewed ? ` 검토 ${reviewed}건 저장됨.` : ''}</div>
+    </section>
+    ${VLM_ENABLED && todo.length ? `<section class="card"><div class="card-head"><h3>로드뷰 판독할 곳 ${todo.length}</h3><button class="btn sm" id="showTodo">지도에 표시</button></div>
+      <div class="muted" style="margin:-6px 0 8px">GIS는 가능·확인 필요인데 로드뷰 판정이 없어 최종이 확인 필요로 남은 곳</div>
+      <ul class="cand">${todo.slice(0, 8).map(item).join('')}</ul>${todo.length > 8 ? `<div class="muted" style="margin-top:6px">외 ${todo.length - 8}곳</div>` : ''}</section>` : ''}
+    ${off.size ? `<section class="card"><h3>규칙 해제로 가능해진 곳 ${freed.length}</h3><div class="muted" style="margin:-6px 0 8px">해제: ${[...off].map(k => esc(`${k} ${RULES[k] || ''}`)).join(', ')}</div><ul class="cand">${freed.map(item).join('') || '<li class="muted">없음</li>'}</ul></section>` : ''}
+    <section class="card"><h3>불가 사유</h3>${srcBars(fail, fs.length, '')}</section>
+    <section class="card"><h3>확인 필요 사유</h3>${srcBars(need, fs.length, 'chk')}</section>
+    <section class="card"><h3>가능 ${good.length}</h3><ul class="cand">${good.map(item).join('') || '<li class="muted">없음</li>'}</ul></section>
+    <section class="card"><h3>확인 항목이 적은 곳</h3><ul class="cand">${near.map(item).join('') || '<li class="muted">없음</li>'}</ul></section>
+    <section class="card"><details class="more" style="border:0;margin:0;padding:0"><summary>판정 기준 안내</summary>
+      <div class="sub">기본 판정은 지도 데이터만 씁니다. 교차로는 도로교통법 제32조(가장자리 5m)를 차도 폭으로 추정한 교차로 면에, 어린이보호구역은 T-GIS 표지와 노면 표시로 복원한 구간에 적용합니다. "(추정)"은 지도에서 추정한 값입니다. 오른쪽 위 레이어에서 근거를 켜고 끌 수 있습니다.</div>
+    </details></section>`;
+  $('overview').querySelectorAll('tr[data-reason]').forEach(tr => tr.onclick = () => { $('fReason').value = tr.dataset.reason; reasonKind = tr.dataset.kind; draw(); });
+  if ($('showTodo')) $('showTodo').onclick = () => { $('fPhoto').value = 'todo'; draw(); };
   $('overview').querySelectorAll('li[data-id]').forEach(li => li.onclick = () => focusId(li.dataset.id));
 }
 
@@ -341,50 +611,332 @@ let byId = new Map(PUDO.features.map(f => [f.properties.id, f]));
 function focusId(id) {
   const f = byId.get(id); if (!f) return;
   const [lon, lat] = f.geometry.coordinates;
-  map.setView([lat, lon], Math.max(map.getZoom(), 18));
+  map.setView(lat, lon, Math.max(map.zoom(), 18));
   show(f);
 }
 
 // 후보 찾기: "732", "P0732", "403, 404" → 지도 이동 + 번호표 고정. 주소창 #P0732,P0403 도 같은 동작.
-let findLayer = L.layerGroup().addTo(map);
+const findLayer = group();
 const normId = (s) => { s = s.trim().toUpperCase().replace(/^P/, ''); return /^\d+$/.test(s) ? 'P' + s.padStart(4, '0') : null; };
 function findIds(text) {
+  if (!map) return;
   const ids = text.split(/[\s,]+/).map(normId).filter(Boolean);
   const found = ids.filter(id => byId.has(id));
-  findLayer.clearLayers();
+  findLayer.clear();
   $('fFind').classList.toggle('miss', ids.length > 0 && found.length < ids.length);
   if (!found.length) return;
   const pts = found.map(id => { const [lon, lat] = byId.get(id).geometry.coordinates; return [lat, lon]; });
   found.forEach((id, i) => {
-    L.circleMarker(pts[i], {radius:14, color:'#000', weight:3, fill:false, interactive:false}).addTo(findLayer);
-    L.tooltip({permanent:true, direction:'top', offset:[0, -12], className:'idlabel hit', interactive:false})
-      .setLatLng(pts[i]).setContent(id).addTo(findLayer);
+    findLayer.add(map.dot(...pts[i], {r:14, color:'#000', weight:3, fill:null, z:6}));
+    findLayer.add(map.label(...pts[i], id));
   });
   if (found.length === 1) focusId(found[0]);
-  else map.fitBounds(L.latLngBounds(pts).pad(0.4), {maxZoom:19});
+  else map.fit(pts);
   history.replaceState(null, '', '#' + found.join(','));
 }
 $('fFind').addEventListener('keydown', (e) => { if (e.key === 'Enter') findIds(e.target.value); });
 window.addEventListener('hashchange', () => { $('fFind').value = location.hash.slice(1); findIds($('fFind').value); });
 
 
-function photoDetails(report) {
+const PHOTO_VERDICT = {'가능':['ok','사진 기준 승하차 가능'], '불가':['ng','사진 기준 승하차 불가'], '판단 불가':['chk','사진으로 판단 보류']};
+
+// Applied (GIS-reflected) photo decision: compact verdict + reasons.
+function photoDecisionHtml(decision, gisFailures = []) {
+  if (!decision) return '';
+  const [cls, label] = PHOTO_VERDICT[decision.verdict] || ['chk', decision.verdict];
+  const unverified = (decision.unverified || []).map(item => typeof item === 'string' ? item : item.reason);
+  return `<div class="verdict ${cls}"><div class="big">${esc(label)}</div><div class="why">${esc(decision.decision_reason || decision.scope || '')}</div></div>
+    ${decision.reasons.length ? `<ul class="reasons">${decision.reasons.map(r => `<li><i class="dot ng"></i><span>${esc(r.reason)}${r.evidence ? `<br><span class="muted">${esc(r.evidence)}</span>` : ''}</span></li>`).join('')}</ul>` : ''}
+    ${unverified.length ? `<ul class="reasons">${unverified.map(r => `<li><i class="dot chk"></i><span>${esc(r)}</span></li>`).join('')}</ul>` : ''}
+    ${(decision.scene_conditions || []).length ? `<div class="note">촬영 당시 일시 상태 (상시 판정과 별개): ${decision.scene_conditions.map(c => esc(c.label)).join(', ')}</div>` : ''}
+    ${gisFailures.length ? `<div class="gisline">GIS 판정은 <b>불가</b> · ${gisFailures.map(esc).join(', ')}</div>` : ''}`;
+}
+
+function photoDetails(report, gisFailures = []) {
   if (!report) return '';
-  const labels = {sidewalk:'보도', curb_blocked:'차도 끝 접근 막힘', curb_line:'규제선', construction:'공사', occupied:'일시적 점유'};
+  const labels = {sidewalk:'보도', curb_blocked:'차도 끝 접근 막힘', curb_line:'규제선', construction:'공사', occupied:'일시적 점유', stop_prohibited_sign:'정차 금지 표지', stop_exception:'조건부 허용 표지', door_space:'문 개방·대기 공간', passenger_path:'보도 연결 경로', fixed_obstruction:'고정 시설 차단', temporary_occupancy:'촬영 당시 일시 점유', temporary_facility:'촬영 당시 임시 시설', vehicle_entrance:'차량 출입 동선 겹침'};
   const states = {applied:'반영됨', review:'확인 필요', rejected:'대응 불일치로 미반영'};
-  const rows = Object.entries(report.observations).map(([name, o]) => `<tr><td>${esc(labels[name] || name)}</td><td>${esc(o.value === null ? '모름' : o.value === true ? '있음' : o.value === false ? '없음' : o.value)}</td><td>${o.confidence === null ? '미제공' : esc((o.confidence * 100).toFixed(0) + '%')}</td><td>${esc(o.evidence)}</td></tr>`).join('');
-  return `<details><summary>사진 판독 정보 · ${esc(states[report.status] || report.status)}</summary><div class="muted">모델: ${esc(report.model)} · 사진: ${esc(report.image_source)} / ${esc(report.image_id)}</div><div class="muted">반영 항목: ${esc(report.used_fields.map(name => labels[name] || name).join(', ') || '없음')}</div><table class="chk"><tr><th>항목</th><th>관측값</th><th>제공 신뢰도</th><th>근거</th></tr>${rows}</table>${report.review_reasons.map(reason => `<div>${esc(reason)}</div>`).join('')}</details>`;
+  const rows = Object.entries(report.observations).map(([name, o]) => `<tr><td>${esc(labels[name] || name)}</td><td>${esc(o.value === null ? '모름' : o.value === true ? '있음' : o.value === false ? '없음' : o.value)}</td><td>${esc(o.evidence)}</td></tr>`).join('');
+  return `<section class="card"><div class="card-head"><h3>GIS에 반영된 사진 판독</h3><span class="pill chk">${esc(states[report.status] || report.status)}</span></div>
+    ${photoDecisionHtml(report.photo_decision, gisFailures)}
+    <details class="more"><summary>반영된 값</summary>
+      <div class="muted">모델 ${esc(report.model)} · 사진 ${esc(report.image_source)} / ${esc(report.image_id)} · 반영 항목 ${esc(report.used_fields.map(name => labels[name] || name).join(', ') || '없음')}</div>
+      ${report.model.includes('human-reviewed') ? '<div class="note">100%는 사용자 확인 표시이며 모델 확률이 아닙니다.</div>' : ''}
+      <table class="chk"><tr><th>항목</th><th>값</th><th>근거</th></tr>${rows}</table>
+      ${report.review_reasons.map(reason => `<div class="muted">${esc(reason)}</div>`).join('')}
+    </details></section>`;
+}
+
+// Three things a person checks in the photo: sidewalk, nothing blocking the way to it, not a vehicle entrance.
+function photoChecks(draft) {
+  const obs = draft.assessment.observations, requested = new Set((draft.analysis && draft.analysis.requested_fields) || Object.keys(obs));
+  const clean = (text) => String(text || '').replace(/^원뒤 \S+:\s*/, '').trim();
+  const barrierEv = ((draft.analysis && draft.analysis.barrier_check) || '').match(/근거\s*=\s*(.+)/);
+  const items = [
+    ['sidewalk', obs.sidewalk, ['보도 있음', '보도 없음', '보도 확인 못 함'], clean(obs.sidewalk && obs.sidewalk.evidence)],
+    ['fixed_obstruction', obs.fixed_obstruction, ['보도까지 막힘 없음', '난간·화단 등으로 막힘', '막힘 여부 모름'], barrierEv ? barrierEv[1].trim() : clean(obs.fixed_obstruction && obs.fixed_obstruction.evidence)],
+    ['vehicle_entrance', obs.vehicle_entrance, ['차량 출입구 아님', '차량 출입구 앞', '출입구 여부 모름'], clean(obs.vehicle_entrance && obs.vehicle_entrance.evidence)],
+  ].filter(([key, o]) => o && requested.has(key));
+  return `<ul class="checks">${items.map(([key, o, [good, bad, unknown], ev]) => {
+    const okValue = key === 'sidewalk' ? o.value === true : o.value === false;
+    const state = o.value === null || o.value === undefined ? 'unk' : okValue ? 'ok' : 'ng';
+    return `<li class="${state}"><span class="ic">${state === 'ok' ? '✓' : state === 'ng' ? '✕' : '?'}</span><div><b>${state === 'ok' ? good : state === 'ng' ? bad : unknown}</b>${ev ? `<small>${esc(ev)}</small>` : ''}</div></li>`;
+  }).join('')}</ul>`;
+}
+
+// 세 항목 아래: 판단 불가·확인 못 한 이유, 차선 처리 안내, 촬영 당시 일시 상태
+// AI에게 실제로 보낸 사진을 단계별로 (첫 판독 / 두 번째 확인)
+function usedImages(list) {
+  const steps = [...new Set(list.map(u => u.step))];
+  return `<details class="more"><summary>AI에게 보낸 사진 ${list.length}장 (${steps.map(esc).join(' → ')})</summary>${steps.map(step => `
+    <div style="margin-top:12px"><b>${esc(step)}</b> <span class="muted">${step === '판독' ? '이 한 장으로 보도·막는 구조물·차량 출입구를 물음 (차선은 GIS)' : step === '첫 판독' ? '함께 보내 보도·막는 구조물·차량 출입구를 물음 (차선은 GIS)' : '연석 바로 뒤에 무엇이 있는지 하나만 물음'}</span></div>
+    ${list.filter(u => u.step === step).map(u => `<div class="muted" style="margin-top:8px">${esc(u.label)}</div>${u.evidence ? `<div class="muted">근거: ${esc(u.evidence)}</div>` : ''}<img class="photo" style="margin-top:4px" alt="${esc(u.label)}" src="${u.src}">`).join('')}`).join('')}</details>`;
+}
+
+function photoNotes(draft) {
+  const pd = draft.photo_decision || {}, line = (draft.assessment.observations || {}).curb_line;
+  const un = (pd.unverified || []).filter(Boolean);
+  return `${pd.verdict === '판단 불가' || un.length ? `<ul class="reasons">${(un.length ? un : [pd.decision_reason]).map(r => `<li><i class="dot chk"></i><span>${esc(r)}</span></li>`).join('')}</ul>` : ''}
+    ${line && line.value == null && line.evidence ? `<div class="muted">연석 앞 차선: ${esc(line.evidence)}</div>` : ''}
+    ${(pd.scene_conditions || []).length ? `<div class="note">촬영 당시 일시 상태 (판정과 별개): ${pd.scene_conditions.map(c => esc(c.label)).join(', ')}</div>` : ''}`;
+}
+
+function photoForm(f) {
+  if (!SERVER || !VLM_ENABLED) return '';
+  const id = f.properties.id;
+  if (!photoDrafts.has(id)) photoDrafts.set(id, {image:'', detail:'', capture:null, draft:null, message:'', busy:false, loaded:false, savedAt:''});
+  const s = photoDrafts.get(id), d = s.draft;
+  const fields = {curb_line:'도로 가장자리 규제선', stop_prohibited_sign:'정차 금지 표지', stop_exception:'조건부 허용 표지', sidewalk:'후보 앞 보도', curb_blocked:'차도에서 보도로 가는 길', door_space:'문 개방·대기 공간', passenger_path:'보도 연결 경로', fixed_obstruction:'난간·벽·화단·펜스 차단', vehicle_entrance:'주차장·차고 입구 앞', temporary_occupancy:'촬영 당시 일시 점유', temporary_facility:'촬영 당시 임시 시설'};
+  const opts = [['null','모름'],['true','있음'],['false','없음']];
+  const lines = [['null','모름'],['white','흰색'],['yellow_dashed','황색 점선'],['yellow_solid','황색 실선'],['yellow_double','황색 복선'],['none','없음']];
+  const requested = new Set(d && d.analysis && d.analysis.requested_fields ? d.analysis.requested_fields : Object.keys(fields));
+  const rows = d ? Object.entries(fields).filter(([key]) => requested.has(key) && d.assessment.observations[key] && !(key === 'curb_blocked' && d.assessment.observations.fixed_obstruction)).map(([key,label]) => {
+    const o = d.assessment.observations[key];
+    return `<tr><td>${label}</td><td><select class="inline" data-photo-value="${key}">${(key === 'curb_line' ? lines : opts).map(([v,t]) => `<option value="${v}" ${String(o.value) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></td></tr><tr><td colspan="2"><textarea data-photo-evidence="${key}" maxlength="2000">${esc(o.evidence)}</textarea></td></tr>`;
+  }).join('') : '';
+  const gis = d && d.gis_context;
+  const [vcls, vlabel] = d && d.photo_decision ? (PHOTO_VERDICT[d.photo_decision.verdict] || ['chk', d.photo_decision.verdict]) : ['chk', ''];
+  const cap = s.capture;
+  if (!d && !s.image) return '';
+  return `<section class="card"><details class="fold" open><summary><b>로드뷰 판독 자세히</b><span class="sec-tag">AI가 본 사진과 항목별 근거</span></summary>
+    <div id="photoDecision">${d && d.photo_decision ? photoChecks(d) + photoNotes(d) : ''}</div>
+    ${s.image ? `<img class="photo" alt="AI가 판독한 로드뷰 장면" src="data:image/png;base64,${s.image}">` : ''}
+    ${cap || s.savedAt ? `<div class="muted" style="margin-top:6px">${s.savedAt ? `${esc(new Date(s.savedAt).toLocaleString())} 저장본` : '방금 판독'}${cap ? ` · 촬영 위치에서 후보까지 ${esc(cap.distance_m)}m` : ''}</div>` : ''}
+    ${(s.used || []).length ? usedImages(s.used) : s.detail ? `<details class="more"><summary>판독 범위 사진 (AI에게 보낸 범위 밖은 어둡게)</summary><img class="photo" alt="후보 위치 확대" src="data:image/png;base64,${s.detail}"></details>` : ''}
+    ${d && d.analysis ? `<details class="more"><summary>모델에게 물은 것과 답</summary>
+      <pre class="raw">${esc([d.analysis.scene_observation, d.analysis.barrier_check].filter(Boolean).join('\n'))}</pre>
+      ${(d.analysis.objects || []).length ? `<ul class="reasons">${d.analysis.objects.map(o => `<li><i class="dot chk"></i><span>${esc(o.name)} · ${esc(o.location)}</span></li>`).join('')}</ul>` : ''}
+      ${d.analysis.quality_notes.map(n => `<div class="muted">${esc(n)}</div>`).join('')}
+      ${cap ? `<div class="muted">사진 ${esc(cap.pano_id)} · 화면 방향 ${esc(Number(cap.viewpoint.pan).toFixed(1))}° · 로드뷰 준비 ${esc(((cap.elapsed_ms || 0) / 1000).toFixed(1))}초 · ${d.analysis.used_target_crop ? '전체+확대 사진 사용' : '전체 사진만 사용'}</div>` : ''}
+    </details>` : ''}
+    ${d && d.proposal ? `<details class="more"><summary>GIS와 합친 결과</summary>
+      ${d.proposal ? `<div id="photoProposal"><b>합산 참고: ${esc(d.proposal.verdict)}</b>${d.proposal.axes ? `<div class="sub">법규 ${esc(d.proposal.axes.legal.verdict)} · 실제 승하차 ${esc(d.proposal.axes.boarding.verdict)}</div>` : ''}
+        <ul class="reasons">${d.proposal.fail_reasons.map(r => `<li><i class="dot ng"></i><span>${esc(r)}</span></li>`).join('')}${d.proposal.check_reasons.map(r => `<li><i class="dot chk"></i><span>${esc(r)}</span></li>`).join('')}</ul></div>` : ''}
+    </details>` : ''}
+    ${d && !d.pudo3 ? `<details class="more"><summary>판독값 고쳐서 GIS에 적용</summary>
+      <table class="chk">${rows}</table>
+      <label class="check"><input id="photoConfirmed" type="checkbox"> 사진이 이 후보의 위치·방향에 맞고, 위 값을 확인했습니다.</label>
+      <button class="btn primary sm" id="photoApply">GIS에 적용</button>
+    </details>` : ''}
+  </details></section>`;
+}
+
+// 로드뷰 칸의 판독 버튼과 진행 상태 (판정 카드 안). bindPhotoForm이 #photoAnalyze·#photoStatus를 씁니다.
+function photoControl(f) {
+  if (!SERVER || !VLM_ENABLED) return '<div class="muted">로드뷰 판독은 서버로 연 화면에서만 됩니다.</div>';
+  const id = f.properties.id;
+  if (!photoDrafts.has(id)) photoDrafts.set(id, {image:'', detail:'', capture:null, draft:null, message:'', busy:false, loaded:false, savedAt:''});
+  const s = photoDrafts.get(id), done = s.draft || photoV(f.properties);
+  return `<button class="btn sm ${done ? '' : 'primary'}" id="photoAnalyze" ${s.busy ? 'disabled' : ''}>${s.busy ? '판독 중…' : done ? '다시 판독' : '로드뷰 판독하기'}</button>
+    ${s.message ? `<p id="photoStatus" class="status" role="status">${esc(s.message)}</p>` : '<p id="photoStatus" class="status" role="status" hidden></p>'}`;
+}
+
+// 최종 판정 카드: 최종 판정 하나 + GIS / 로드뷰를 나란히. 판정은 이 카드에만 보여 줍니다.
+function verdictCard(f) {
+  const p = f.properties, ph = PHOTO[p.id] || {};
+  const gis = [...allFR(p).filter(r => SRC(r) !== 'rv').map(r => [r, 'ng']), ...allCR(p).filter(r => SRC(r) !== 'rv').map(r => [r, 'chk'])];
+  const MAX = 3;
+  const gisList = gis.length
+    ? `<ul>${gis.slice(0, MAX).map(([r, cls]) => `<li><i class="dot ${cls}"></i><span>${esc(SRC(r) === 'old' ? r.replace(/\s*\([^)]*\)\s*$/, '') : r)}${SRC(r) === 'old' ? ' <span class="tag">예전 사진값</span>' : ''}</span></li>`).join('')}</ul>${gis.length > MAX ? `<div class="muted more-n">외 ${gis.length - MAX}개 · 아래 GIS 조건에서</div>` : ''}`
+    : '<div class="muted">걸린 조건 없음</div>';
+  const pv = photoV(p), why = String(ph.reason || '').replace(/^(불가|가능|판단 불가):\s*/, '');
+  let rvBody;
+  if (!pv) rvBody = gisV(p) === '불가' ? '<div class="muted">GIS가 이미 불가라 판독하지 않아도 됩니다.</div>' : '<div class="muted">아직 판독하지 않았습니다.</div>';
+  else rvBody = `<div class="vwhy">${esc(why || (pv === '가능' ? '걸린 항목 없음' : ''))}</div>${gisV(p) === '불가' ? '<div class="muted">참고용 · GIS가 이미 불가라 최종에 더하지 않음</div>' : ''}`;
+  const col = (title, note, verdict, body) => `<div class="vcol"><div class="vhead"><span><b>${title}</b> <span class="muted">${note}</span></span><span class="pill ${PILL[verdict] || 'chk'}">${esc(verdict || '판정 없음')}</span></div>${body}</div>`;
+  return `<section class="card">
+    <div class="card-head"><h3>최종 판정</h3><span class="badge ${PILL[V(p)]}">${esc(V(p))}</span></div>
+    <div class="muted">GIS와 로드뷰가 둘 다 가능일 때만 최종 가능 · 하나라도 불가면 불가${gisV(p) !== baseV(p) ? ` · 전체 규칙이면 GIS ${esc(baseV(p))}` : ''}</div>
+    <div class="vgrid">
+      ${col('GIS', '지도 자료', gisV(p), gisList)}
+      ${col('로드뷰', 'AI 사진 판독', pv, rvBody + photoControl(f))}
+    </div>
+  </section>`;
+}
+
+// ---- 카카오 지도·로드뷰 패널: 후보 주변 지도와 실제 로드뷰를 바로 확인 ----
+// 상세 화면은 판독 진행 중 자주 다시 그려지므로 패널 노드는 하나만 만들어 두고 옮겨 붙입니다.
+let kakaoReady = null, kakaoView = null;
+const kakaoBox = document.createElement('section');
+kakaoBox.className = 'card';
+kakaoBox.innerHTML = `<h3>카카오 지도 · 로드뷰</h3><div class="sub" data-k="info" style="margin:-6px 0 10px"></div>
+  <div class="kmap" data-k="map"></div>
+  <div class="klegend"><span><i style="background:var(--ng)"></i>후보</span><span><i style="background:var(--accent)"></i>지금 로드뷰 위치</span><span><i style="border:2px solid var(--accent)"></i>AI가 본 사진 위치</span><span>파란 선: 로드뷰 있는 길 · 지도를 누르면 그 자리로 이동</span></div>
+  <div class="krv" data-k="rv"></div>
+  <p class="status" data-k="msg"></p>`;
+const kq = (k) => kakaoBox.querySelector(`[data-k="${k}"]`);
+
+function loadKakao() {
+  if (!kakaoReady) kakaoReady = new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=${encodeURIComponent(KAKAO_KEY)}`;
+    s.onload = () => window.kakao && kakao.maps ? kakao.maps.load(ok) : fail(new Error('카카오 SDK 응답이 올바르지 않습니다.'));
+    s.onerror = () => { kakaoReady = null; s.remove(); fail(new Error('카카오 지도를 불러오지 못했습니다.')); };
+    document.head.appendChild(s);
+  });
+  return kakaoReady;
+}
+
+function kakaoSlot() { return SERVER && KAKAO_KEY ? '<div id="kSlot"></div>' : ''; }
+
+function groundMeters(a, b) {
+  const dN = (a.getLat() - b.getLat()) * 111320, dE = (a.getLng() - b.getLng()) * 111320 * Math.cos(a.getLat() * Math.PI / 180);
+  return Math.hypot(dN, dE);
+}
+
+function buildKakaoView() {
+  const map = new kakao.maps.Map(kq('map'), {center: new kakao.maps.LatLng(37.4979, 127.0276), level: 1});
+  map.addOverlayMapTypeId(kakao.maps.MapTypeId.ROADVIEW);
+  const rv = new kakao.maps.Roadview(kq('rv'));
+  const client = new kakao.maps.RoadviewClient();
+  const dot = (cls) => new kakao.maps.CustomOverlay({content: `<div class="kdot ${cls}"></div>`, xAnchor: 0.5, yAnchor: 0.5,
+    zIndex: {saved: 2, cam: 3, cand: 4}[cls]});   // 처음엔 세 점이 거의 겹침: 원(큰 것)을 아래, 후보를 맨 위에
+  const v = {map, rv, client, key: '', cand: null, cap: null,
+    candDot: dot('cand'), camDot: dot('cam'), savedDot: dot('saved'),
+    line: new kakao.maps.Polyline({strokeWeight: 2, strokeColor: '#3182f6', strokeOpacity: 0.9, strokeStyle: 'shortdash'}),
+    target: null};
+  v.go = (pos, panoId) => {
+    kq('msg').textContent = '';
+    if (panoId) { rv.setPanoId(Number(panoId), pos); return; }
+    client.getNearestPanoId(pos, 50, (id) => { if (id) rv.setPanoId(id, pos); else kq('msg').textContent = '그 자리 50m 안에 로드뷰가 없습니다.'; });
+  };
+  kakao.maps.event.addListener(map, 'click', (e) => v.go(e.latLng));
+  kakao.maps.event.addListener(rv, 'position_changed', () => {
+    if (!v.cand) return;
+    const camera = rv.getPosition(), dist = groundMeters(camera, v.cand);
+    v.camDot.setPosition(camera); v.camDot.setMap(map);
+    v.line.setPath([camera, v.cand]); v.line.setMap(map);
+    const same = v.cap && String(rv.getPanoId()) === String(v.cap.pano_id);
+    kq('info').textContent = `로드뷰 위치에서 후보까지 ${dist.toFixed(1)}m${same ? ' · AI가 본 사진과 같은 위치' : ''}`;
+    // 후보를 로드뷰 화면에 표시: 카메라 높이 1.8m 가정으로 지면 위에 (캡처와 같은 방식)
+    try {
+      const pan = rv.getProjection().viewpointFromCoords(v.cand, 0).pan;
+      const tilt = Math.atan2(1.8, Math.max(1, dist)) * 180 / Math.PI;
+      if (v.target) v.target.setMap(null);
+      v.target = new kakao.maps.CustomOverlay({position: new kakao.maps.Viewpoint(pan, tilt, 0, rv.getPanoId()), map: rv,
+        content: '<div class="kring"></div>', xAnchor: 0.5, yAnchor: 0.5});
+      rv.setViewpoint({pan, tilt: Math.min(25, Math.max(5, tilt * 0.6)), zoom: 0});
+    } catch (e) { /* 투영 실패 시 표시만 생략 */ }
+  });
+  return v;
+}
+
+async function bindKakao(f) {
+  const slot = $('kSlot'); if (!slot) return;
+  slot.replaceWith(kakaoBox);
+  try { await loadKakao(); }
+  catch (e) { kq('msg').textContent = `${e.message} 카카오 개발자 콘솔에 이 주소(${location.origin})가 웹 도메인으로 등록돼 있어야 합니다.`; return; }
+  if (!kakaoBox.isConnected) return;
+  if (!kakaoView) kakaoView = buildKakaoView();
+  const v = kakaoView, p = f.properties, [lon, lat] = f.geometry.coordinates;
+  const cap = (photoDrafts.get(p.id) || {}).capture || null;
+  const key = `${p.id}|${cap ? cap.pano_id : ''}`;
+  v.map.relayout(); v.rv.relayout();
+  if (v.key === key) return;
+  const sameCandidate = v.key.split('|')[0] === p.id;
+  v.key = key; v.cap = cap; v.cand = new kakao.maps.LatLng(lat, lon);
+  v.candDot.setPosition(v.cand); v.candDot.setMap(v.map);
+  if (cap && cap.camera) { v.savedDot.setPosition(new kakao.maps.LatLng(cap.camera[1], cap.camera[0])); v.savedDot.setMap(v.map); }
+  else v.savedDot.setMap(null);
+  if (!sameCandidate) v.map.setCenter(v.cand);
+  v.go(v.cand, cap && cap.pano_id);
+}
+
+function bindPhotoForm(f) {
+  if (!$('photoAnalyze')) return;
+  const s = photoDrafts.get(f.properties.id);
+  const render = () => { if (selected && selected.properties.id === f.properties.id) show(selected); };
+  document.querySelectorAll('[data-photo-value]').forEach(input => input.onchange = () => {
+    const v = input.value;
+    s.draft.assessment.observations[input.dataset.photoValue].value = v === 'null' ? null : v === 'true' ? true : v === 'false' ? false : v;
+    s.draft.proposal = null;
+    s.draft.photo_decision = null;
+    if ($('photoDecision')) $('photoDecision').textContent = '관측값을 수정했습니다. GIS 적용 후 사진 결론을 다시 계산합니다.';
+    if ($('photoProposal')) $('photoProposal').textContent = '판독값이 수정됐습니다. GIS 적용 후 다시 계산됩니다.';
+    if ($('photoConfirmed')) $('photoConfirmed').checked = false;
+  });
+  document.querySelectorAll('[data-photo-evidence]').forEach(input => input.oninput = () => {
+    s.draft.assessment.observations[input.dataset.photoEvidence].evidence = input.value;
+    if ($('photoConfirmed')) $('photoConfirmed').checked = false;
+  });
+  const showResult = (body) => {
+    s.draft = body; s.image = body.preview_base64 || ''; s.detail = body.detail_preview_base64 || ''; s.capture = body.capture || null; s.used = body.used_images || [];
+  };
+  if (!s.loaded && !s.busy) {
+    // Show the last saved judgment of this candidate right away (no Kakao or model call).
+    s.loaded = true;
+    fetch(`/api/vlm/latest?candidate_id=${encodeURIComponent(f.properties.id)}`).then(r => r.json()).then(body => {
+      if (s.busy || s.draft) return;
+      if (body.saved) { showResult(body.saved); s.savedAt = body.saved.created_at || ''; s.message = ''; }
+      else s.message = '';
+      if (body.busy) s.message += ` 지금 서버에서 ${body.busy.candidate_id}를 판독 중입니다 (${body.busy.stage}, ${Math.floor(body.busy.elapsed_s)}초째).`;
+      render();
+    }).catch(() => {});
+  }
+  $('photoAnalyze').onclick = async () => {
+    if (s.busy) return;
+    s.busy = true; s.draft = null; s.image = ''; s.detail = ''; s.used = []; s.capture = null; s.savedAt = '';
+    const started = Date.now();
+    s.message = '로드뷰 여는 중…'; render();
+    const progressTimer = setInterval(async () => {
+      let stage = '';
+      try {
+        const st = await (await fetch('/api/vlm/status')).json();
+        if (st.busy) stage = st.busy.candidate_id === f.properties.id ? ` · ${st.busy.stage}` : ` · 다른 후보 ${st.busy.candidate_id} 판독 대기`;
+      } catch (e) { /* status is optional */ }
+      if (!s.busy) return;
+      s.message = `판독 중 ${Math.floor((Date.now() - started) / 1000)}초${stage}`;
+      render();
+    }, 1500);
+    try {
+      const res = await fetch('/api/vlm/roadview', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({candidate_id:f.properties.id, thresholds, force_photo:true})});
+      const body = await res.json(); if (!res.ok) throw new Error(body.error || res.status);
+      showResult(body); s.savedAt = ''; s.message = '';
+      if (body.photo_decision) { PHOTO[f.properties.id] = {verdict: body.photo_decision.verdict, created_at: new Date().toISOString()}; draw(); }
+    } catch (error) { s.message = `판독 실패: ${error.message}`; }
+    finally { clearInterval(progressTimer); s.busy = false; render(); loadPhotoSummary(); }
+  };
+  if ($('photoApply')) $('photoApply').onclick = async () => {
+    if (!s.draft || !$('photoConfirmed').checked) { $('photoStatus').textContent = '사진 대응과 판독값 확인란을 체크하세요.'; return; }
+    $('photoApply').disabled = true;
+    try {
+      const observations = Object.fromEntries(Object.entries(s.draft.assessment.observations).map(([k,v]) => [k,{value:v.value,evidence:v.evidence}]));
+      const res = await fetch('/api/vlm/apply', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({draft_id:s.draft.draft_id, confirmed:true, observations})});
+      const body = await res.json(); if (!res.ok) throw new Error(body.error || res.status);
+      s.draft = null; s.message = '저장 및 GIS 적용 완료. 지도상의 기존 불가·확인 사유는 별도로 유지됩니다.';
+      await refresh();
+    } catch (error) { s.message = `적용 실패: ${error.message}`; render(); }
+  };
 }
 
 function previewPoi(candidate) {
-  if (poiGuide) map.removeLayer(poiGuide);
+  if (poiGuide) poiGuide.clear();
   poiGuide = null;
-  if (!candidate) return;
+  if (!candidate || !map) return;
   const [lon, lat] = candidate.coordinates, [curbLon, curbLat] = candidate.curb;
-  poiGuide = L.layerGroup([
-    L.circleMarker([lat, lon], {radius:6, color:'#1f6feb', fillOpacity:0.9}).bindTooltip(esc(candidate.name)),
-    L.polyline([[lat, lon], [curbLat, curbLon]], {color:'#1f6feb', dashArray:'5 5'}),
-  ]).addTo(map);
+  poiGuide = group();
+  poiGuide.add(map.line([[lat, lon], [curbLat, curbLon]], {color:'#1f6feb', weight:3, dash:true}));
+  poiGuide.add(map.dot(lat, lon, {r:6, color:'#1f6feb', weight:3, fill:'#1f6feb', fillOpacity:0.9, tip:candidate.name, z:4}));
 }
 
 function poiDetails(f) {
@@ -395,277 +947,91 @@ function poiDetails(f) {
   const choices = candidates.map((candidate, i) => `<option value="${i}" ${candidate.name === current ? 'selected' : ''}>
     ${i + 1}순위 · ${esc(candidate.name)} (${esc(candidate.kind === "building_side" ? "건물 외곽" : POI_TYPES[candidate.priority])}, ${esc(candidate.distance_m)}m)</option>`).join('');
   const fallback = candidates.length ? '지점 코드로 되돌리기' : '지점 코드 · 로드뷰로 현장 확인';
-  return `<h3>POI명 설정</h3>
-    <div class="muted">${candidates.length ? '지도상 같은 도로 쪽에 있는 기준점입니다. 저장 전에 로드뷰에서 탑승 위치와 기준점을 확인하세요.'
-      : '같은 도로 쪽의 기준점이 지도에서 확인되지 않았습니다.'}</div>
-    <div class="btns"><select id="poiChoice" aria-label="POI명 후보" style="max-width:100%">
+  // 상세 맨 위 카드 안, 지점 정보 바로 아래에 붙는 POI명 설정 줄.
+  return `<div class="poi">
+    <div class="poi-row"><span class="poi-lab">POI명</span><select class="inline" id="poiChoice" aria-label="POI명 후보"
+      title="${candidates.length ? '지도상 같은 도로 쪽에 있는 기준점입니다. 저장 전에 로드뷰에서 탑승 위치와 기준점을 확인하세요.' : '같은 도로 쪽의 기준점이 지도에서 확인되지 않았습니다.'}">
       <option value="" disabled ${!current && !useCode ? 'selected' : ''}>POI명 후보 선택</option>${choices}
       <option value="code" ${useCode ? 'selected' : ''}>${fallback}</option>
       ${!candidates.length || useManual ? `<option value="manual" ${useManual ? 'selected' : ''}>현장에서 확인한 기준점 이름 입력</option>` : ''}
-    </select> <button id="poiSave" disabled>이름 저장</button></div>
+    </select><button class="btn sm primary" id="poiSave" disabled>저장</button></div>
+    ${candidates.length ? '' : '<div class="muted">같은 도로 쪽의 기준점이 지도에서 확인되지 않았습니다.</div>'}
     <div id="poiManual" hidden>
       <input id="poiManualName" aria-label="현장에서 확인한 기준점 이름" maxlength="100" value="${esc(useManual ? current : '')}">
       <label><input id="poiConfirmed" type="checkbox">${useManual ? '같은 보도로 접근 가능함을 다시 확인했습니다.' : '같은 보도로 접근 가능함을 확인했습니다.'}</label>
     </div>
     <label id="poiShopCheck" hidden><input id="poiShopConfirmed" type="checkbox"> 이 도로 쪽에서 점포의 간판이나 출입구를 확인했습니다.</label>
     <div class="muted" id="poiEvidence"></div>
-    <div class="muted" id="poiStatus" role="status"></div>`;
+    <div class="muted" id="poiStatus" role="status"></div></div>`;
 }
 
-// ---------------------------------------------------------------- 로드뷰 정차 판독 (--vlm)
-const photoDrafts = new Map();
-const VERDICT_PILL = {'가능':'ok','불가':'ng','판단 불가':'chk'};
-const STATUS_TEXT = {pass:'통과', fail:'불가', unknown:'미확인', note:'참고'};
-const STATUS_CLS = {pass:'p', fail:'f', unknown:'u', note:'muted'};
-const OBS_TYPE = {metal_railing:'금속 난간', permanent_fence:'고정 펜스', wall:'벽', planter:'화단', bollard:'볼라드', other_fixed:'기타 고정 구조물', temporary_facility:'임시 시설', none:'없음', unknown:'알 수 없음'};
-const OBS_REL = {curb_edge:'차도–보도 사이(연석 위)', inside_sidewalk:'보도 내부', property_boundary:'보도 뒤 건물·대지 경계', background:'무관한 배경', none:'없음', unknown:'불명'};
-const tri = v => v === null || v === undefined ? '확인 못함(null)' : v === true ? '예' : v === false ? '아니오' : String(v);
-// 근거 문장에서 픽셀 좌표 괄호 "(232~636, 1034~1280px)"를 지웁니다 (표시만, 저장값은 그대로).
-const noPx = (t) => String(t ?? '').replace(/\s*\([^()]*\d\s*px\)/g, '');
-const STEP_CLS = {pass:'pass', fail:'fail', unknown:'unknown', note:'note'};
-const fmtWhen = (iso) => { try { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('ko-KR', {month:'long', day:'numeric', hour:'numeric', minute:'2-digit'}); } catch (e) { return ''; } };
-
-function qwenDecisionHtml(d) {
-  if (!d) return '';
-  const fails = d.fail_reasons || [], unv = d.unverified || [], notes = d.notes || [], scene = d.scene_conditions || [];
-  const cls = VERDICT_PILL[d.verdict] || 'chk';
-  const ev = (e) => e ? `<br><span class="muted">${esc(noPx(e))}</span>` : '';
-  return `<div class="verdict ${cls}"><div>
-    <span class="v-label">최종 판정</span><span class="v-big">${esc(d.verdict)}</span>
-    <p class="v-reason">${esc(String(d.reason || '').replace(/^(가능|불가|판단 불가)\s*:\s*/, ''))}</p>
-    ${fails.length ? `<ul>${fails.map(r => `<li><b>${esc(r.reason)}</b>${ev(r.evidence)}</li>`).join('')}</ul>` : ''}
-    ${unv.length ? `<details open><summary>확인하지 못한 조건 ${unv.length}개</summary><ul>${unv.map(r => `<li><b>${esc(r.label)}</b> · ${esc(r.reason)}${ev(r.evidence)}</li>`).join('')}</ul></details>` : ''}
-    ${scene.length ? `<details><summary>촬영 당시 일시 상태 ${scene.length}개 (판정과 무관)</summary><ul>${scene.map(c => `<li>${esc(c.label)}: ${esc(c.note)}${ev(c.evidence)}</li>`).join('')}</ul></details>` : ''}
-    ${notes.length ? `<details><summary>참고 ${notes.length}개</summary><ul>${notes.map(n => `<li>${esc(n.note)}</li>`).join('')}</ul></details>` : ''}
-  </div></div>`;
+// GIS 판정 카드: 지도 조건을 걸림 → 확인 필요 → 모름 → 통과 순으로, 측정값·기준·결과를 한 줄씩.
+function unwrap(t) { if (!t.startsWith('(') || !t.endsWith(')')) return t; let d = 0;
+  for (let i = 0; i < t.length; i++) { d += t[i] === '(' ? 1 : t[i] === ')' ? -1 : 0; if (d === 0 && i < t.length - 1) return t; } return t.slice(1, -1); }
+// 서버 기준 문구("10m 초과", "금지 구간 아님")를 통과 조건으로 읽히게: "10m보다 멀어야 통과".
+function passRule(th) {
+  const t = String(th || '');
+  const r = t.replace(/(\d[\d.]*m) 초과/, '$1보다 멀어야 통과').replace(/(\d[\d.]*m) 이상/, '$1 이상이어야 통과')
+    .replace(/^금지 구간 아님$/, '금지 구간이 아니어야 통과').replace(/구역 밖/, '구역 밖이어야 통과');
+  return r === t ? `통과 조건: ${t}` : r;
 }
-
-function stepsHtml(conditions) {
-  if (!conditions || !conditions.length) return '';
-  return `<ol class="steps">${conditions.map((c, i) => {
-    const m = String(c.label || '').match(/^(\d+)\.\s*(.*)$/);
-    const num = m ? m[1] : i + 1, label = m ? m[2] : c.label;
-    return `<li class="step ${STEP_CLS[c.status] || ''}"><span class="num">${esc(num)}</span>
-      <div class="s-top"><span class="s-label">${esc(label)}</span>${c.value != null && c.value !== '' ? `<span class="s-val">${esc(c.value)}</span>` : ''}<span class="s-status">${esc(STATUS_TEXT[c.status] || c.status)}</span></div>
-      ${c.evidence ? `<div class="s-ev">${esc(noPx(c.evidence))}</div>` : '<div></div>'}</li>`; }).join('')}</ol>`;
-}
-
-function rvFacts(rec) {
-  const facts = [];
-  if (rec.distance_m != null) facts.push(`촬영 위치 ↔ 후보 ${esc(rec.distance_m)}m`);
-  if (rec.camera_offset) facts.push(`도로 따라 ${esc(Math.abs(rec.camera_offset.along_road_m).toFixed(1))}m 옆에서 촬영`);
-  if (rec.timing && rec.timing.assessment_s != null) facts.push(`판독 ${esc(Math.round(rec.timing.assessment_s))}초`);
-  if (rec.reading_source === 'manual') facts.push('판독 위치 직접 지정');
-  return facts.length ? `<div class="rv-facts">${facts.map(f => `<span>${f}</span>`).join('')}</div>` : '';
-}
-
-function rvDevInfo(rec, raw) {
-  const v = rec.viewpoint || {}, m = rec.model || {};
-  return `<div class="rv-more"><details><summary>개발용 정보</summary>
-    <div class="kv">모델 ${esc(m.model_id)} · ${esc(m.dtype)} · attn ${esc(m.attn_implementation || '-')}<br>
-      파노라마 ${esc(rec.pano_id)} · pan ${esc(Number(v.pan).toFixed(1))}° / tilt ${esc(Number(v.tilt).toFixed(1))}° / zoom ${esc(v.zoom)}<br>
-      ${esc(rec.generated_at)} · ${esc(rec.schema_version)} · SHA-256 ${esc((rec.image_sha256 || '').slice(0, 16))}…</div>
-    ${rec.assessment_thinking ? `<details><summary>생각 과정${rec.assessment_thinking_cut ? ' (길어서 중간에 끊음)' : ''}</summary><pre>${esc(rec.assessment_thinking)}</pre></details>` : ''}
-    <details><summary>모델 원본 응답</summary><pre>${raw}</pre></details>
-  </details></div>`;
-}
-
-function gisRefHtml(rec) {
-  const g = rec.gis_context;
-  return g ? `<details><summary>GIS 기본 판정 (참고): ${esc(g.verdict)}</summary><ul class="reason">${g.fail_reasons.map(r => `<li>불가: ${esc(r)}</li>`).join('')}${g.check_reasons.map(r => `<li>확인: ${esc(r)}</li>`).join('')}</ul><div class="muted">사진 판정은 GIS 판정을 바꾸지 않습니다.</div></details>` : '';
-}
-
-function qwenOverlay(rec, imageB64, manual, interactive = true, stop = false) {
-  const [W, H] = rec.image_size || [1280, 720];
-  const sb = rec.search && rec.search.valid && rec.search.box ? rec.search.box.map((v, i) => v / 1000 * (i % 2 ? H : W)) : null;
-  const sp = rec.search && rec.search.valid && rec.search.predicted_point ? [rec.search.predicted_point[0] / 1000 * W, rec.search.predicted_point[1] / 1000 * H] : null;
-  const mp = manual ? [manual[0] / 1000 * W, manual[1] / 1000 * H] : null;
-  const t = stop ? null : (rec.target_pixel || null);
-  const kx = t ? t.x / t.width * W : null, ky = t ? t.y / t.height * H : null;
-  const s = rec.reading_pixel || rec.snapped_curb_pixel, r = rec.curb_region_pixel, sr = rec.sidewalk_region_pixel;
-  const svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
-    ${sb ? `<rect x="${sb[0]}" y="${sb[1]}" width="${sb[2]-sb[0]}" height="${sb[3]-sb[1]}" fill="none" stroke="#000" stroke-width="5" stroke-dasharray="14 9"/>
-      <rect x="${sb[0]}" y="${sb[1]}" width="${sb[2]-sb[0]}" height="${sb[3]-sb[1]}" fill="none" stroke="#ffdc00" stroke-width="3" stroke-dasharray="14 9"/>` : ''}
-    ${rec.localization && rec.localization.lifted ? `<circle cx="${rec.localization.model_point[0] / 1000 * W}" cy="${rec.localization.model_point[1] / 1000 * H}" r="7" fill="none" stroke="#000" stroke-width="5"/><circle cx="${rec.localization.model_point[0] / 1000 * W}" cy="${rec.localization.model_point[1] / 1000 * H}" r="7" fill="none" stroke="#bbb" stroke-width="3"/>` : ''}
-    ${mp ? `<circle cx="${mp[0]}" cy="${mp[1]}" r="15" fill="none" stroke="#000" stroke-width="7"/><circle cx="${mp[0]}" cy="${mp[1]}" r="15" fill="none" stroke="#ff2bd6" stroke-width="4"/><circle cx="${mp[0]}" cy="${mp[1]}" r="3" fill="#ff2bd6"/>` : ''}
-    ${t ? `<line x1="${kx}" y1="0" x2="${kx}" y2="${H}" stroke="#e11" stroke-width="2" stroke-dasharray="10 8" opacity=".7"/>
-      <circle cx="${kx}" cy="${ky}" r="14" fill="none" stroke="#e11" stroke-width="4"/>` : ''}
-    ${sr ? `<rect x="${sr[0]}" y="${sr[1]}" width="${sr[2]-sr[0]}" height="${sr[3]-sr[1]}" fill="none" stroke="#00c8ff" stroke-width="2" stroke-dasharray="6 4"/>` : ''}
-    ${r ? `<rect x="${r[0]}" y="${r[1]}" width="${r[2]-r[0]}" height="${r[3]-r[1]}" fill="none" stroke="#000" stroke-width="6"/>
-      <rect x="${r[0]}" y="${r[1]}" width="${r[2]-r[0]}" height="${r[3]-r[1]}" fill="none" stroke="#ff8c00" stroke-width="3"/>` : ''}
-    ${s ? `<rect x="${s[0]-13}" y="${s[1]-13}" width="26" height="26" fill="none" stroke="#000" stroke-width="7"/>
-      <rect x="${s[0]-13}" y="${s[1]-13}" width="26" height="26" fill="none" stroke="#00c8ff" stroke-width="4"/>
-      <line x1="${s[0]-34}" y1="${s[1]}" x2="${s[0]+34}" y2="${s[1]}" stroke="#00c8ff" stroke-width="3"/>
-      <line x1="${s[0]}" y1="${s[1]-34}" x2="${s[0]}" y2="${s[1]+34}" stroke="#00c8ff" stroke-width="3"/>` : ''}
-  </svg>`;
-  const legend = stop ? `<div class="muted"><span style="color:#b39500">▭ 노란 점선</span> 판독 범위 (모델에 넣은 사진에서는 이 밖을 어둡게 처리, 선은 그리지 않음)${sb ? (rec.search.fallback ? ' (' + esc(rec.search.note || '기본 범위') + ')' : '') : ' (계산 불가)'}${imageB64 && interactive ? ' · <span style="color:#d01aa8">◎ 분홍 원</span> 사진을 클릭해 직접 지정한 위치' : ''}</div>` : `<div class="muted"><span style="color:#e11">● 빨간 원·점선</span> 카카오 후보 지리 좌표 마커 (참고 표시만${t ? '' : ' — 이 화면에서는 화면 밖이라 없음'}) ·
-    <span style="color:#b39500">▭ 노란 점선</span> 후보 보도 탐색 범위 (위쪽 끝 = 지평선 바로 아래)${sb ? '' : (rec.search ? ' (계산 불가: ' + esc(rec.search.reason || '') + ')' : ' (이전 기록: 없음)')} ·
-    <span style="color:#0098c2">■ 하늘색 사각형+십자선</span> 판독 지점 (${rec.reading_source === 'manual' ? '직접 지정' : 'Qwen이 찾은 보도'})${s ? '' : ' (찾지 못함 — 표시 없음)'} ·
-    <span style="color:#d97400">▭ 주황색 사각형</span> 바로 앞 연석${imageB64 && interactive ? ' · <span style="color:#d01aa8">◎ 분홍 원</span> 사진을 클릭해 직접 지정한 위치' : ''}</div>`;
-  if (!imageB64) return `<div class="muted">저장된 결과에는 사진이 없습니다. 다시 판독하면 표시됩니다.</div>`;
-  if (!interactive) return `<div class="rv-photo" style="position:relative;width:100%;aspect-ratio:${W}/${H}"><img alt="원본 로드뷰" src="data:image/png;base64,${imageB64}" style="position:absolute;inset:0;width:100%;height:100%">${svg}</div>${legend}`;
-  return `<div id="qwenPhoto" class="rv-photo" title="클릭해서 판독 위치(보도 바닥)를 직접 지정" style="position:relative;width:100%;aspect-ratio:${W}/${H};cursor:crosshair"><img alt="원본 로드뷰" src="data:image/png;base64,${imageB64}" style="position:absolute;inset:0;width:100%;height:100%">${svg}</div>${legend}
-    <div class="muted">판독 위치가 틀렸으면 사진에서 승객이 설 보도 바닥을 클릭한 뒤 아래 버튼을 누르세요. 2차 판독만 다시 합니다.</div>
-    <p><button id="photoManual" ${manual ? '' : 'disabled'}>${manual ? `클릭한 위치 [${manual.map(v => v.toFixed(0)).join(', ')}]로 2차 다시 판독` : '사진을 클릭해 위치를 지정하세요'}</button></p>`;
-}
-
-const BARRIER_ITEM_KO = {hedge_strip: '관목·화단 띠', railing_fence: '난간·펜스', wall: '벽·담장', guardrail: '가드레일'};
-const BARRIER_POS_KO = {blocking: '차도–보도 사이(막음)', behind_sidewalk: '보도 뒤(안 막음)', none: '없음', not_visible: '가려짐'};
-const LINE_MEASURE_KO = {yellow_dashed: '황색 점선', yellow_solid: '황색 실선', yellow_double: '황색 복선', white: '흰색 선', none: '선 없음', null: '확인 못함'};
-function stopCheckHtml(rec, images, manual) {
-  const a = rec.assessment, d = rec.decision;
-  const detail = [];
-  if (a && a.barrier && !(a.barrier.items && Object.keys(a.barrier.items).length) && a.barrier.value === true) detail.push(`연석에 붙은 장애물: <b>${esc(BARRIER_ITEM_KO[(a.barrier.blocking || [])[0]] || '고정 시설')}</b>${a.barrier.opening != null ? ` · 개구부 ${a.barrier.opening ? '있음' : '없음'}` : ''}`);
-  if (a && a.barrier && a.barrier.items && Object.keys(a.barrier.items).length) detail.push(`장애물 종류별: ${Object.entries(a.barrier.items).map(([k, it]) => `${esc(BARRIER_ITEM_KO[k] || k)} <b>${esc(BARRIER_POS_KO[it.value] || it.value)}</b>`).join(' · ')}${a.barrier.opening != null ? ` · 개구부 ${a.barrier.opening ? '있음' : '없음'}` : ''}`);
-  if (rec.curb_line_measure) detail.push(`차선 색 측정: <b>${esc(LINE_MEASURE_KO[rec.curb_line_measure.value] || '판단 보류')}</b> · ${esc(noPx(rec.curb_line_measure.evidence))}${a && a.curb_line && a.curb_line.source === 'color_measure' ? ` · 모델 답(${esc(LINE_MEASURE_KO[a.curb_line.model_value] || a.curb_line.model_value)}) 대신 측정값 사용` : (a && a.curb_line && a.curb_line.measure_agrees ? ' · 모델 답과 같음' : '')}`);
-  return `${qwenDecisionHtml(d)}
-    ${rvFacts(rec)}
-    <div class="rv-sub">판독 단계</div>
-    ${a && a.scene && a.scene.objects ? `<div class="muted">모델이 본 것: ${esc(a.scene.objects)}</div>` : ''}
-    ${rec.assessment_error ? `<div class="f">검증 실패: ${esc(rec.assessment_error)}</div>` : ''}
-    ${stepsHtml(d.conditions)}
-    ${detail.length ? `<details><summary>세부 측정</summary><div class="muted">${detail.join('<br>')}</div></details>` : ''}
-    <div class="rv-sub">로드뷰 사진${images && images.original ? ' <span class="muted" style="font-weight:400">· 노란 점선이 판독 범위</span>' : ''}</div>
-    ${qwenOverlay(rec, images && images.original, manual, true, true)}
-    ${images && images.search ? `<details><summary>모델에 넣은 사진 (범위 밖은 어둡게)</summary><img alt="모델 입력 사진" src="data:image/png;base64,${images.search}" style="width:100%;border-radius:8px"></details>` : ''}
-    ${gisRefHtml(rec)}
-    ${rvDevInfo(rec, esc(rec.assessment_raw || ''))}`;
-}
-
-function qwenRecordHtml(rec, images, manual) {
-  if (!rec) return '';
-  if (rec.mode === 'stop_check') return stopCheckHtml(rec, images, manual);
-  const v = rec.viewpoint || {}, m = rec.model || {}, loc = rec.localization, a = rec.assessment, d = rec.decision;
-  const fo = a && a.fixed_obstruction;
-  const locLine = loc ? `<p>판독 위치: <b>${esc(STATUS_KO[loc.sidewalk_status] || (loc.target_visible ? '보도 찾음' : '-'))}</b>${loc.reading_point ? ` [${loc.reading_point.map(n => n.toFixed(0)).join(', ')}]` : ''}${loc.lifted ? ' (연석 쪽 점을 보도 가운데로 올림)' : ''}${loc.evidence ? ` · ${esc(loc.evidence)}` : ''}</p>` : (rec.localization_error ? `<p class="f">판독 위치: ${esc(rec.localization_error)}</p>` : '');
-  return `${qwenDecisionHtml(d)}${locLine}
-    <h3>원본 로드뷰 · 판독 위치</h3>${qwenOverlay(rec, images && images.original, manual)}
-    ${rvFacts(rec)}
-    ${images && images.snapped_full ? `<h3>2차 판독에 넣은 이미지</h3><img alt="판독 지점 표시 전체 이미지" src="data:image/png;base64,${images.snapped_full}" style="width:100%">` : ''}
-    <h3>1차 · 보도 판독 위치 ${rec.reading_source === 'manual' ? '(직접 지정)' : (rec.search && rec.search.valid ? '(지도 계산 상자 안에서 탐색)' : '(화면 가운데 기준)')}</h3>
-    ${rec.localization_error ? `<div class="f">검증 실패: ${esc(rec.localization_error)}</div>` : ''}
-    ${loc ? `<table class="chk"><tr><td>보도 상태</td><td>${esc(({visible:'보도 찾음',occluded:'가려져 확인 못함',absent:'보도 없음'})[loc.sidewalk_status] || tri(loc.target_visible))}</td></tr>${loc.curb_note ? `<tr><td>연석</td><td>${esc(loc.curb_note)}</td></tr>` : ''}${loc.center_shift ? `<tr><td>가운데에서 옮긴 정도</td><td>${esc(loc.center_shift)} (0~1000 기준, 가운데가 가려져 옆으로 찍음)</td></tr>` : ''}
-      ${loc.target_visible ? `<tr><td>curb_point</td><td>${esc(JSON.stringify(loc.curb_point))}</td></tr><tr><td>curb_region</td><td>${esc(JSON.stringify(loc.curb_region))}</td></tr><tr><td>sidewalk_point (판독 지점)</td><td>${esc(JSON.stringify(loc.sidewalk_point ?? null))}</td></tr><tr><td>sidewalk_region</td><td>${esc(JSON.stringify(loc.sidewalk_region ?? null))}</td></tr><tr><td>층 순서 (가까운→먼)</td><td>${esc(loc.layer_order.join(' → '))}</td></tr>` : ''}
-      <tr><td>근거</td><td>${esc(loc.evidence)}</td></tr></table>` : ''}
-    <h3>2차 · 표시 보도 지점의 승하차 조건</h3>
-    ${rec.assessment_error ? `<div class="f">검증 실패: ${esc(rec.assessment_error)}</div>` : ''}
-    ${stepsHtml(d.conditions)}
-    ${fo ? `<div class="muted">고정 차단물 상세: 값 ${esc(tri(fo.value))} · 종류 ${esc(OBS_TYPE[fo.type] || fo.type)} · 연석과의 관계 ${esc(OBS_REL[fo.relation] || fo.relation)} · 표시 위치 개구부 ${esc(tri(fo.opening_at_target))}${fo.excluded_transient ? ` · 일시 점유물 '${esc(fo.excluded_transient)}' 분리` : ''}</div>` : ''}
-    ${rec.curb_line_measure ? `<div class="muted">규제선 색 측정: <b>${esc(LINE_MEASURE_KO[rec.curb_line_measure.value] || '판단 보류')}</b> · ${esc(noPx(rec.curb_line_measure.evidence))}${a && a.curb_line && a.curb_line.source === 'color_measure' ? ` · 모델 답 ${esc(LINE_MEASURE_KO[a.curb_line.model_value] || a.curb_line.model_value)} 대신 측정값 사용` : (a && a.curb_line && a.curb_line.measure_agrees ? ' · 모델 답과 같음' : '')}</div>` : ''}
-    ${gisRefHtml(rec)}
-    ${rvDevInfo(rec, `[1차]\n${esc(rec.localization_raw || '')}\n\n[2차]\n${esc(rec.assessment_raw || '')}`)}`;
-}
-
-const STATUS_KO = {visible:'보도 찾음', occluded:'가려져서 찾지 못함', absent:'보도 없음'};
-
-function locateHtml(rec, images) {
-  if (!rec) return '';
-  const loc = rec.localization, v = rec.viewpoint || {}, sb = rec.search || {};
-  const status = rec.localization_error ? '찾지 못함 (오류)' : loc ? (STATUS_KO[loc.sidewalk_status] || loc.sidewalk_status) : '-';
-  const ok = loc && loc.target_visible;
-  return `<section class="note"><h3>판독 위치: <span class="pill ${ok ? 'ok' : 'chk'}">${esc(status)}</span></h3>
-    ${ok ? `<p>보도 판독 지점 <b>[${loc.reading_point.map(n => n.toFixed(0)).join(', ')}]</b> (0~1000, 가운데 x=500에서 ${esc(loc.center_shift)} 옆)</p>` : ''}
-    ${ok && loc.lifted ? `<p class="muted">모델이 찍은 점 [${loc.model_point.map(n => n.toFixed(0)).join(', ')}]이 보도 가운데보다 연석 쪽이라 보도 가운데(먼 끝과 연석의 중간)로 올렸습니다 (회색 작은 원).</p>` : ''}
-    ${rec.localization_error ? `<p class="f">${esc(rec.localization_error)}</p>` : ''}
-    ${loc && loc.evidence ? `<p>근거: ${esc(loc.evidence)}</p>` : ''}
-    ${loc && loc.curb_note ? `<p class="muted">${esc(loc.curb_note)}</p>` : ''}
-  </section>
-  ${qwenOverlay(rec, images && images.original, null, false)}
-  <div class="muted">파노라마 ${esc(rec.pano_id)} · 촬영 위치↔후보 거리 ${esc(rec.distance_m)}m${rec.camera_offset ? ` · 도로를 따라 ${esc(Math.abs(rec.camera_offset.along_road_m).toFixed(1))}m 옆` : ''} · 화면 방향 pan ${esc(Number(v.pan).toFixed(1))}° (heading ${esc(rec.query_heading)}°)<br>
-    탐색 상자 ${sb.valid ? esc(JSON.stringify(sb.box)) : '계산 불가' + (sb.reason ? ': ' + esc(sb.reason) : '')}${loc && loc.layer_order && loc.layer_order.length ? ` · 층 순서 ${esc(loc.layer_order.join(' → '))}` : ''}<br>
-    ${esc(rec.generated_at)} · ${esc(rec.schema_version)}</div>
-  <details><summary>모델 원본 응답</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(rec.localization_raw || '')}</pre></details>`;
-}
-
-function photoForm(f) {
-  if (!SERVER || !VLM_ENABLED) return '';
-  const id = f.properties.id;
-  if (!photoDrafts.has(id)) photoDrafts.set(id, {record:null, images:null, manual:null, message:'', busy:false, restored:false});
-  const s = photoDrafts.get(id);
-  const when = s.record && !s.busy ? fmtWhen(s.record.generated_at) : '';
-  return `<section class="note"><div class="rv-head">
-      <h3>로드뷰 정차 판독${when ? `<span class="rv-when">${esc(when)} 판독</span>` : ''}</h3>
-      <button id="photoAnalyze" class="${s.record && !s.busy ? 'ghost' : ''}" ${s.busy ? 'disabled' : ''}>${s.busy ? '판독 중…' : (s.record ? '다시 판독' : '정차 판독')}</button>
-    </div>
-    ${s.message ? `<p id="photoStatus" class="rv-status${/실패/.test(s.message) ? ' err' : ''}" role="status">${esc(s.message)}</p>` : '<p id="photoStatus" role="status" hidden></p>'}
-    ${s.record ? qwenRecordHtml(s.record, s.images, s.manual) : (s.busy ? '' : '<p class="muted" style="margin:8px 0 0">로드뷰 사진에서 보도, 차도–보도 사이 고정 장애물, 주차장 입구, 연석 앞 차선을 차례로 확인해 정차 가능 여부를 판정합니다.</p>')}
-  </section>`;
-}
-
-function bindPhotoForm(f) {
-  if (!$('photoAnalyze')) return;
-  const id = f.properties.id, s = photoDrafts.get(id);
-  const render = () => { if (selected && selected.properties.id === id) show(selected); };
-  if (!s.restored && !s.busy) {
-    s.restored = true;
-    fetch(`/api/vlm/result?candidate_id=${encodeURIComponent(id)}`).then(r => r.ok ? r.json() : null).then(body => {
-      if (body && body.record && !s.record) { s.record = body.record; s.message = ''; render(); }
-    }).catch(() => {});
-  }
-  $('photoAnalyze').onclick = async () => {
-    if (s.busy) return;
-    s.busy = true; s.record = null; s.images = null; s.manual = null;
-    const started = Date.now();
-    s.message = '로드뷰 캡처·판독 중 (0초) · 첫 실행은 모델 로딩 시간이 더 걸립니다.'; render();
-    const timer = setInterval(() => { s.message = `로드뷰 캡처·판독 중 (${Math.floor((Date.now() - started) / 1000)}초)`; const e = $('photoStatus'); if (e) { e.hidden = false; e.className = 'rv-status'; e.textContent = s.message; } }, 1000);
-    try {
-      const res = await fetch('/api/vlm/roadview', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({candidate_id:id, thresholds})});
-      const body = await res.json(); if (!res.ok) throw new Error(body.error || res.status);
-      s.record = body.record; s.images = body.images;
-      s.message = '';
-      refresh();
-    } catch (error) { s.message = `판독 실패: ${error.message}`; }
-    finally { clearInterval(timer); s.busy = false; render(); }
-  };
-  if ($('qwenPhoto')) $('qwenPhoto').onclick = (event) => {
-    if (s.busy) return;
-    const r = event.currentTarget.getBoundingClientRect();
-    const x = Math.min(1000, Math.max(0, (event.clientX - r.left) / r.width * 1000));
-    const y = Math.min(1000, Math.max(0, (event.clientY - r.top) / r.height * 1000));
-    s.manual = [Math.round(x), Math.round(y)]; render();
-  };
-  if ($('photoManual')) $('photoManual').onclick = async () => {
-    if (s.busy || !s.manual || !s.record) return;
-    s.busy = true;
-    const started = Date.now(), point = s.manual;
-    s.message = `직접 지정한 위치 [${point.join(', ')}]로 조건 판독 중…`; render();
-    try {
-      const res = await fetch('/api/vlm/reassess', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({record_id:s.record.record_id, point})});
-      const body = await res.json(); if (!res.ok) throw new Error(body.error || res.status);
-      s.record = body.record; s.images = body.images; s.manual = null;
-      s.message = '';
-      refresh();
-    } catch (error) { s.message = `다시 판독 실패: ${error.message}`; }
-    finally { s.busy = false; render(); }
-  };
+function gisCard(p) {
+  const fr = FR(p), cr = CR(p);
+  const rows = p.checks.map(c => {
+    const cd = code(c.item), name = c.item.slice(cd.length).trim(), val = c.value === null || c.value === undefined ? '' : String(c.value);
+    const i = val.indexOf(' ('), main = i < 0 ? val : val.slice(0, i), sub = i < 0 ? '' : unwrap(val.slice(i + 1));
+    const chk = cr.find(r => code(r) === cd) || '';
+    const st = off.has(cd) ? 'off' : c.pass === false ? 'fail' : chk ? 'check' : c.pass === true ? 'pass' : 'unk';
+    const near = chk.includes('근접') ? `기준에 가까움${(chk.match(/오차 범위 [\d.]+m/) || [''])[0] ? ` (${chk.match(/오차 범위 [\d.]+m/)[0]})` : ''}` : chk.includes('→') ? chk.split('→')[1].trim() : '';
+    return {cd, name, main: main || '없음', sub, near, th: c.threshold, est: c.estimated, st};
+  });
+  const ORDER = {fail:0, check:1, unk:2, pass:3, off:4};
+  const LABEL = {fail:['ng','걸림'], check:['chk','확인 필요'], unk:['chk','모름'], pass:['ok','통과'], off:['','해제']};
+  rows.sort((a, b) => ORDER[a.st] - ORDER[b.st]);
+  const li = r => `<li class="${r.st === 'pass' ? 'pass' : r.st === 'off' ? 'off' : ''}"><div class="nm"><span class="cd">${esc(r.cd)}</span>${esc(r.name)}</div>
+    <span class="st"><span class="pill ${LABEL[r.st][0]}">${LABEL[r.st][1]}</span></span>
+    <div class="vl">${esc(r.main)}${r.est ? ' <span class="est">추정</span>' : ''} <span class="muted">· ${esc(passRule(r.th))}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.near ? `<small>${esc(r.near)}</small>` : ''}</div></li>`;
+  const top = rows.filter(r => r.st !== 'pass' && r.st !== 'off'), rest = rows.filter(r => r.st === 'pass' || r.st === 'off');
+  const n = (k) => rows.filter(r => r.st === k).length;
+  return `<section class="card"><details class="fold"><summary><b>GIS 조건 자세히</b><span class="sec-tag">걸림 ${n('fail')} · 확인 필요 ${n('check')} · 모름 ${n('unk')} · 통과 ${n('pass')}${n('off') ? ` · 해제 ${n('off')}` : ''}</span></summary>
+    ${p.map && p.map.position_basis ? `<div class="muted" style="margin:6px 0">후보 위치: ${esc(p.map.position_basis)}</div>` : ''}
+    ${top.length ? `<ul class="conds">${top.map(li).join('')}</ul>` : '<div class="muted">걸리거나 확인할 조건이 없습니다.</div>'}
+    ${rest.length ? `<details class="more"><summary>통과한 조건 ${rest.length}개</summary><ul class="conds">${rest.map(li).join('')}</ul></details>` : ''}
+  </details></section>`;
 }
 
 function show(f) {
   selected = f; const p = f.properties, [lon, lat] = f.geometry.coordinates;
-  if (selectedRing) map.removeLayer(selectedRing);
-  selectedRing = L.circleMarker([lat, lon], {radius:11, color:'#1f6feb', weight:3, fill:false, interactive:false}).addTo(map);
+  if (selectedRing) selectedRing.remove();
+  selectedRing = map.dot(lat, lon, {r:11, color:'#1f6feb', weight:3, fill:null, z:5});
   const rv = reviews[p.id] || {};
-  const rows = p.checks.map(c => `<tr class="${off.has(code(c.item)) ? 'off' : ''}"><td>${esc(c.item)}</td><td>${c.value === null || c.value === undefined ? '<i>없음</i>' : esc(c.value)}${c.estimated ? ' <span class="est">(추정)</span>' : ''}</td><td class="muted">${esc(c.threshold)}</td><td class="${c.pass === true ? 'p' : c.pass === false ? 'f' : 'u'}">${c.pass === true ? '통과' : c.pass === false ? '탈락' : '모름'}${off.has(code(c.item)) ? ' (해제)' : ''}</td></tr>`).join('');
   const kakao = `https://map.kakao.com/link/roadview/${lat},${lon}`;
   const google = p.image_id ? `https://www.google.com/maps/@?api=1&map_action=pano&pano=${encodeURIComponent(p.image_id)}&heading=${p.heading}&fov=90` : null;
   $('overview').hidden = true;
   const d = $('detail'); d.hidden = false;
   d.innerHTML = `
-    <button class="back" id="bBack">← 개요로</button>
-    <h2>${esc(displayName(f))} ${poiName(f) ? `<small class="muted">${esc(p.id)}</small>` : ''} <span class="pill ${PILL[V(p)]}">${esc(V(p))}</span>${V(p) !== baseV(p) ? ` <span class="muted">(전체 규칙 적용 시 ${esc(baseV(p))})</span>` : ''} ${p.score !== null ? `점수 ${esc(p.score)}` : ''}</h2>
-    <div class="muted">${esc(p.name || '(이름 없음)')} · ${esc(ROAD[p.road_type] || p.road_type)}${p.oneway ? ' · 일방통행' : ''} · ${lat.toFixed(5)}, ${lon.toFixed(5)} · 바라보는 방향 ${esc(p.heading)}°</div>
-    <div class="muted">위경도 <b id="bLatLon">${lat.toFixed(7)}, ${lon.toFixed(7)}</b> <button id="bCopy" title="위경도와 카카오맵 링크를 복사">복사</button></div>
-    <div class="links"><a href="https://map.kakao.com/link/map/${encodeURIComponent(p.id)},${lat},${lon}" target="_blank" rel="noopener">카카오맵 열기</a><a href="${kakao}" target="_blank" rel="noopener">카카오 로드뷰 열기</a>${google ? `<a href="${google}" target="_blank" rel="noopener">구글 스트리트뷰 열기</a>` : ''}</div>
-    <div class="muted">${p.image_id ? '구글 사진 있음 (사진 ID로 열림)' : '연결된 구글 사진 없음. 카카오 로드뷰로 확인'} · ${p.vision ? '사진 판독 결과 입력됨' : '사진 판독 결과 미입력'}${p.qwen ? ` · 정차 판독: <b>${esc(p.qwen.verdict)}</b> — ${esc(p.qwen.reason)}` : ''}</div>
-    ${poiDetails(f)}
-    ${photoDetails(p.vision)}
+    <button class="back" id="bBack">‹ 목록으로</button>
+    <section class="card">
+      <h2 style="margin-top:0">${esc(displayName(f))}</h2>
+      <div class="sub">${poiName(f) ? `${esc(p.id)} · ` : ''}${esc(p.name || '이름 없음')} · ${esc(ROAD[p.road_type] || p.road_type)}${p.oneway ? ' · 일방통행' : ''} · 방향 ${esc(p.heading)}°</div>
+      ${poiDetails(f)}
+      <div class="actions">
+        <a class="btn sm" href="${kakao}" target="_blank" rel="noopener">카카오 로드뷰</a>
+        <a class="btn sm" href="https://map.kakao.com/link/map/${encodeURIComponent(p.id)},${lat},${lon}" target="_blank" rel="noopener">카카오맵</a>
+        ${google ? `<a class="btn sm" href="${google}" target="_blank" rel="noopener">구글 스트리트뷰</a>` : ''}
+        <button class="btn sm" id="bCopy" title="${lat.toFixed(7)}, ${lon.toFixed(7)}">위경도 복사</button>
+      </div>
+    </section>
+    ${verdictCard(f)}
+    ${gisCard(p)}
     ${photoForm(f)}
-    ${FR(p).length ? `<h3>불가 사유</h3><ul class="reason">${FR(p).map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
-    ${CR(p).length ? `<h3>확인 필요 사유</h3><ul class="reason">${CR(p).map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
-    <table class="chk"><tr><th>항목</th><th>값</th><th>기준</th><th>결과</th></tr>${rows}</table>
-    <div class="btns"><button id="bOk">승인</button><button id="bNo">반려</button><button id="bClr">지움</button> <span class="muted" id="rvState"></span></div>
-    <textarea id="note" placeholder="메모 (입력하면 자동 저장)">${esc(rv.note || '')}</textarea>
-    <div class="muted">승인·반려와 메모는 이 브라우저에만 저장됩니다. "GeoJSON 내보내기"로 파일에 담깁니다.</div>`;
+    ${photoDetails(p.vision, p.fail_reasons.filter(r => ['H1','H2','H3','H4','H5','H6','H7','H8','P1'].includes(code(r)) && !r.includes('사진')))}
+    ${kakaoSlot()}
+    <section class="card"><h3>검토</h3>
+      <div class="btns"><button class="btn sm" id="bOk">승인</button><button class="btn sm" id="bNo">반려</button><button class="btn sm" id="bClr">지우기</button><span class="muted" id="rvState"></span></div>
+      <textarea id="note" placeholder="메모 (입력하면 자동 저장)">${esc(rv.note || '')}</textarea>
+      <div class="muted" style="margin-top:6px">이 브라우저에만 저장되며 GeoJSON 내보내기에 담깁니다.</div>
+    </section>`;
   const candidates = p.poi_candidates || [];
   const updatePoi = () => {
     const choice = $('poiChoice').value;
@@ -734,10 +1100,12 @@ function show(f) {
   $('bClr').onclick = () => { $('note').value = ''; save(null); };
   $('note').oninput = () => save(undefined);
   bindPhotoForm(f);
-  $('bBack').onclick = () => { d.hidden = true; $('overview').hidden = false; if (selectedRing) map.removeLayer(selectedRing); selected = null; previewPoi(null); draw(); };
+  bindKakao(f);
+  $('bBack').onclick = () => { d.hidden = true; $('overview').hidden = false; if (selectedRing) selectedRing.remove(); selectedRing = null; selected = null; previewPoi(null); draw(); };
 }
 
-['fVerdict', 'fRoad', 'fReason'].forEach(id => $(id).addEventListener('input', () => { draw(); if (selected) show(selected); }));
+$('fReason').addEventListener('input', () => { reasonKind = ''; });
+['fVerdict', 'fGis', 'fRoad', 'fReason', 'fPhoto'].forEach(id => $(id).addEventListener('input', () => { draw(); if (selected) show(selected); }));
 $('btnExport').onclick = () => {
   const fc = {type:'FeatureCollection', features:PUDO.features.map(f => { const r = reviews[f.properties.id] || {}; return {...f, properties:{...f.properties, poi_name:poiName(f) || null, display_name:displayName(f), review:r.review || null, note:r.note || null, reviewed_at:r.at || null,
     verdict_current:V(f.properties), rules_off:[...off]}}; })};
@@ -748,9 +1116,14 @@ $('btnHtml').onclick = async () => {
   if (!res.ok) { $('busy').textContent = '저장 실패'; return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(await res.blob()); a.download = 'pudo_result.html'; a.click();
 };
-draw();
-if (location.hash.length > 1) { $('fFind').value = decodeURIComponent(location.hash.slice(1)); findIds($('fFind').value); }
-connectServer();
+// 시작: 서버 설정(카카오 키)을 먼저 받고 → 지도 종류를 정하고 → 그립니다.
+(async () => {
+  await connectServer();
+  await initMap();
+  draw();
+  if (location.hash.length > 1) { $('fFind').value = decodeURIComponent(location.hash.slice(1)); findIds($('fFind').value); }
+  if (SERVER && off.size) refresh();
+})();
 </script>
 </body>
 </html>

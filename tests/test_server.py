@@ -1,4 +1,5 @@
 import contextlib
+import base64
 import io
 import json
 import tempfile
@@ -12,6 +13,7 @@ from unittest.mock import patch
 from pudo import candidates
 from pudo.measure import load_prepared
 from pudo.server import App, RequestError, create_server, parse_conditions
+from pudo.photo_session import PhotoSession, parse_model_output
 from test_workflow import write_fixture
 
 
@@ -91,6 +93,57 @@ class ServerTests(unittest.TestCase):
         self.assertNotIn('<script src="pudo_v0_data.js"></script>', html)
         self.assertIn('"rules_off": ["A1"]', html)
         self.assertIn('"H4 소화전": 500', html)
+
+    def test_vlm_http_review_merge_and_origin_guard(self):
+        raw = json.dumps({"sidewalk": {"value": None, "evidence": "가려짐"},
+                          "curb_blocked": {"value": True, "evidence": "펜스 있음"},
+                          "curb_line": {"value": "none", "evidence": "선 없음"}})
+        with tempfile.TemporaryDirectory() as root:
+            session = PhotoSession(self.app.measurements, root, runner=lambda *_: (parse_model_output(raw), raw))
+            old_vlm, old_photos = self.app.vlm, self.app.photos
+            self.app.vlm = session
+            try:
+                m = self.app.measurements[0]
+                before = self.app.evaluate()
+                _, text = self.request("/api/vlm/analyze", {
+                    "candidate_id": m["id"], "heading": m["heading"], "target": "중앙 도로변",
+                    "image_source": "kakao", "image_base64": base64.b64encode(b"test").decode()})
+                draft = json.loads(text)
+                self.assertEqual(before, self.app.evaluate())
+                observations = {k: {"value": v["value"], "evidence": v["evidence"]}
+                                for k, v in draft["assessment"]["observations"].items()}
+                self.request("/api/vlm/apply", {"draft_id": draft["draft_id"], "confirmed": True, "observations": observations})
+                _, text = self.request(f"/api/vlm/latest?candidate_id={m['id']}")
+                latest = json.loads(text)
+                self.assertEqual(latest["saved"]["draft_id"], draft["draft_id"])   # shown again without re-running
+                self.assertIn("proposal", latest["saved"])
+                self.assertIsNone(latest["busy"])
+                self.assertIsNone(json.loads(self.request("/api/vlm/latest?candidate_id=none")[1])["saved"])
+                summary = json.loads(self.request("/api/vlm/summary")[1])["photo"]
+                self.assertIn(m["id"], summary)                                     # list filter sees the judgment
+                self.assertIn("verdict", summary[m["id"]])
+                feature = next(f for f in self.app.evaluate()["features"] if f["properties"]["id"] == m["id"])
+                self.assertEqual(feature["properties"]["vision"]["status"], "review")
+                self.assertIn("curb_blocked", feature["properties"]["vision"]["used_fields"])
+                self.assertIn("A2 사진 판독: 차도 끝에서 보도로 가는 길이 막힘", feature["properties"]["fail_reasons"])
+                original = next(f for f in before["features"] if f["properties"]["id"] == m["id"])
+                self.assertTrue(set(original["properties"]["fail_reasons"]) <= set(feature["properties"]["fail_reasons"]))
+                request = urllib.request.Request(self.url + "/api/vlm/analyze", data=b"{}", headers={
+                    "Content-Type": "application/json", "Origin": "https://other.example"})
+                with self.assertRaises(urllib.error.HTTPError) as raised:
+                    urllib.request.urlopen(request)
+                self.assertEqual(raised.exception.code, 403)
+                raised.exception.close()
+                # Same origin over https (Cloudflare Access tunnel) is allowed past the origin check.
+                request = urllib.request.Request(self.url + "/api/vlm/analyze", data=b"{}", headers={
+                    "Content-Type": "application/json", "Host": "pudo.example", "Origin": "https://pudo.example"})
+                try:
+                    urllib.request.urlopen(request).close()
+                except urllib.error.HTTPError as error:
+                    self.assertNotEqual(error.code, 403)
+                    error.close()
+            finally:
+                self.app.vlm, self.app.photos = old_vlm, old_photos
 
 
 if __name__ == "__main__":

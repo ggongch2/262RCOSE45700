@@ -13,6 +13,9 @@ RULE_NAMES = {
     "H1": "교차로", "H2": "횡단보도", "H3": "정류장", "H4": "소화전", "H5": "규제선·전용차로",
     "H6": "어린이보호구역", "H7": "안전지대", "H8": "택시승강장", "P1": "통과 폭·차로", "A1": "보도", "A2": "차도 끝 접근 막힘(사진)",
     "V0": "사진 대응", "V1": "사진 규제선", "V2": "공사(사진)", "V3": "일시적 점유(사진)",
+    "H9": "사진 정차 금지 표지", "V4": "조건부 허용 표지 확인",
+    "A3": "문 개방·대기 공간", "A4": "보도 연결 경로",
+    "A5": "차량 출입 동선", "A6": "고정 시설 차단", "V5": "촬영 당시 일시 점유", "V6": "촬영 당시 임시 시설",
 }
 
 
@@ -80,9 +83,10 @@ def _checks(m, th):
         if state == "in": fails.append(f"H6 어린이보호구역 (추정 구간 안, {label})")
         elif state == "near": needs.append(f"H6 어린이보호구역 지정 시설 ({label} 주변, 보호구역 범위 미확인 → 표지·사진 확인)")
     else:
-        inside = _within(zone["distance"], th["H6 학교"])
-        checks.append(dict(item="H6 어린이보호구역", value=zone["label"], threshold=f"대상시설 {th['H6 학교']}m 밖 (지정 구간 미확인)", **{"pass": not inside}, estimated=True))
-        if inside: fails.append(f"H6 어린이보호구역 ({zone['label']}, 임시 버퍼)")
+        # 경찰청 경계도 T-GIS 표지도 없으면 가정하지 않고 모름(확인 필요)으로 둡니다.
+        checks.append(dict(item="H6 어린이보호구역", value="자료 없음", threshold="경찰청 지정 구역 밖",
+                           **{"pass": None}, estimated=True))
+        needs.append("H6 어린이보호구역 자료 없음")
 
     # ① 합법 — 안전지대 사방 10m (제32조 3호). 정밀도로지도 노면선 531 + 1:1000 안전지대 면(교통섬·도색).
     # 두 자료 모두 덮지 않는 곳은 판정하지 않음
@@ -194,16 +198,7 @@ def _checks(m, th):
         else:
             checks.append(dict(item="P1 통과 폭", value=planned_text, threshold=threshold, **{"pass": None}, estimated=True)); needs.append("P1 도로 폭 없음 (단지 내 통로일 수 있음)")
 
-    # ③ 승객 접근 — 보도. 자료가 없으면 모름 (사진 판독 결과가 있으면 아래에서 교체)
-    # 1:1000 보도 면은 지도 근거로만 씁니다. 확정은 사진(로드뷰)으로 합니다.
-    sidewalk = m["sidewalk"]["value"]
-    on_map, map_width = map1000.get("sidewalk"), map1000.get("sidewalk_width")
-    map_text = None if on_map is None else ("지도상 있음" + (f" (폭 {map_width:.1f}m)" if map_width else "") if on_map else "지도상 없음")
-    value = {True: "있음", False: "없음", None: "모름"}[sidewalk] + (f" ({map_text}, 1:1000)" if sidewalk is None and map_text else "")
-    checks.append(dict(item="A1 보도", value=value, threshold="보도 있음", **{"pass": sidewalk}, estimated=False))
-    if sidewalk is False: fails.append("A1 보도 없음")
-    elif sidewalk is None and map_text: needs.append(f"A1 보도 {map_text} (1:1000) → 로드뷰 확인")
-    elif sidewalk is None: needs.append("A1 보도 유무 모름 (사진 필요)")
+    # 보도(A1)는 GIS 판정에서 뺍니다. 보도 유무는 로드뷰 사진 판독(vision.apply_observations)으로만 판정합니다.
     return checks, fails, needs, curb
 
 

@@ -20,7 +20,7 @@ def candidate():
 
 def clear_map():
     return MapData(intersections=[(100, 100)], intersection_area=box(90, 90, 110, 110), crosswalks=[(100, 100)],
-                   hydrants=[(100, 100)], buses=[(100, 100)], schools=[((400, 0), "학교")])
+                   hydrants=[(100, 100)], buses=[(100, 100)], police_zones=[(box(200, 200, 240, 240), "먼 학교")])
 
 
 SIDEWALK_KNOWN = ("A1",)   # 보도 자료가 아직 없어 '가능'을 보려면 A1 규칙을 끕니다
@@ -29,13 +29,19 @@ SIDEWALK_KNOWN = ("A1",)   # 보도 자료가 아직 없어 '가능'을 보려�
 class RuleTests(unittest.TestCase):
     def test_child_zone_is_hard_fail_and_inputs_are_not_mutated(self):
         feature, data = candidate(), clear_map()
-        data.schools = [((100, 0), "학교")]
+        data.police_zones = [(box(-20, -20, 20, 20), "학교")]
         original_feature, original_data, original_thresholds = copy.deepcopy((feature, data, TH))
         first, last = judge(feature, data), judge(feature, data)
         self.assertEqual(first, last)
         self.assertEqual(first["properties"]["verdict"], "불가")
         self.assertTrue(any(reason.startswith("H6") for reason in first["properties"]["fail_reasons"]))
         self.assertEqual((feature, data, TH), (original_feature, original_data, original_thresholds))
+
+    def test_child_zone_without_police_or_sign_data_needs_check(self):
+        data = clear_map(); data.police_zones = None
+        result = judge(candidate(), data)["properties"]
+        self.assertIn("H6 어린이보호구역 자료 없음", result["check_reasons"])
+        self.assertFalse(any(reason.startswith("H6") for reason in result["fail_reasons"]))
 
     def test_hydrant_rule_fails(self):
         data = clear_map()
@@ -104,13 +110,13 @@ class RuleTests(unittest.TestCase):
 
     def test_evaluate_all_matches_single_evaluation(self):
         feature, data = candidate(), clear_map()
-        data.schools = [((100, 0), "학교")]
+        data.police_zones = [(box(-20, -20, 20, 20), "학교")]
         m = measure(feature, data)
         self.assertEqual(evaluate_all([m])["features"][0], evaluate(m))
 
     def test_rules_off_removes_only_that_rules_reasons(self):
         feature, data = candidate(), clear_map()
-        data.schools = [((100, 0), "학교")]
+        data.police_zones = [(box(-20, -20, 20, 20), "학교")]
         result = judge(feature, data, rules_off=("H6", "A1"))["properties"]
         self.assertEqual(result["verdict"], "가능")
         self.assertEqual(result["rules_off"], ["A1", "H6"])
@@ -134,17 +140,17 @@ class MeasurementTests(unittest.TestCase):
         self.assertTrue(m["position"]["estimated"])
         result = judge(feature, clear_map())["properties"]
         self.assertIn("P1 차로 수 모름 (1:1000·정밀도로지도·OSM에 없음)", result["check_reasons"])
-        self.assertIn("A1 보도 유무 모름 (사진 필요)", result["check_reasons"])
+        self.assertFalse([r for r in result["check_reasons"] if r.startswith("A1")])
         self.assertEqual(result["verdict"], "확인 필요")
 
 
 class DesignatedFacilityAndWidthTests(unittest.TestCase):
     def test_tgis_zone_fails_but_facility_only_zone_needs_check(self):
         feature = candidate()
-        data = clear_map(); data.child_zone = LineString([(-50, 0), (50, 0)])
+        data = clear_map(); data.police_zones = None; data.child_zone = LineString([(-50, 0), (50, 0)])
         data.child_zone_evidence = [((10, 0), "노면 '어린이'")]
         self.assertEqual(judge(feature, data)["properties"]["verdict"], "불가")
-        data = clear_map(); data.child_zone_facility = LineString([(-50, 0), (50, 0)])
+        data = clear_map(); data.police_zones = None; data.child_zone_facility = LineString([(-50, 0), (50, 0)])
         data.child_zone_evidence = [((0, 40), "지정 시설 어린이집 (어린이집)")]
         result = judge(feature, data)["properties"]
         self.assertEqual(result["verdict"], "확인 필요")
@@ -335,7 +341,6 @@ class PoliceZoneTests(unittest.TestCase):
 
     def test_far_outside_passes_even_near_school(self):
         feature, data = candidate(), clear_map()
-        data.schools = [((100, 0), "학교")]            # 반경 규칙이면 불가였을 위치
         data.police_zones = [(box(200, 200, 240, 240), "먼 학교")]
         result = judge(feature, data, rules_off=SIDEWALK_KNOWN)["properties"]
         self.assertEqual(result["verdict"], "가능")
@@ -423,13 +428,13 @@ class Map1000Tests(unittest.TestCase):
         result = judge(feature, data, thresholds=thresholds, rules_off=("A1",))["properties"]
         self.assertTrue(any(reason.startswith("P1 통과 폭 부족 (차도 17.0m") for reason in result["fail_reasons"]))
 
-    def test_sidewalk_on_map_is_only_a_hint(self):
-        m, result = self.judge_map(rules_off=())
-        self.assertTrue(m["map1000"]["sidewalk"])
-        self.assertEqual(result["verdict"], "확인 필요")
-        self.assertIn("A1 보도 지도상 있음 (폭 7.0m) (1:1000) → 로드뷰 확인", result["check_reasons"])
-        _, result = self.judge_map(rules_off=(), sidewalk=False)
-        self.assertIn("A1 보도 지도상 없음 (1:1000) → 로드뷰 확인", result["check_reasons"])
+    def test_sidewalk_is_not_part_of_gis_verdict(self):
+        # 보도(A1)는 GIS 판정에서 뺌: 지도에 보도가 있든 없든 A1 항목·사유가 없음 (보도는 로드뷰로만)
+        for sidewalk in (True, False):
+            m, result = self.judge_map(rules_off=(), sidewalk=sidewalk)
+            self.assertEqual(m["map1000"]["sidewalk"], sidewalk)
+            self.assertFalse([c for c in result["checks"] if c["item"].startswith("A1")])
+            self.assertFalse([r for r in result["check_reasons"] + result["fail_reasons"] if r.startswith("A1")])
 
     def test_photo_disagreeing_with_map_needs_review(self):
         from pudo.vision import SCHEMA_VERSION, parse_assessments
@@ -442,8 +447,9 @@ class Map1000Tests(unittest.TestCase):
                "image_source": "own", "model": "test", "observations": obs}
         photos = parse_assessments({"schema_version": SCHEMA_VERSION, "results": [row]})
         result = judge(feature, data, photos=photos)["properties"]
-        self.assertEqual(result["verdict"], "확인 필요")
-        self.assertIn("A1 보도 지도(1:1000 없음)와 사진 판독(있음) 불일치", result["check_reasons"])
+        # 보도는 사진으로만 판정: 지도(없음)와 달라도 사진(있음)을 따르고 불일치 확인을 만들지 않음
+        self.assertFalse([r for r in result["check_reasons"] if r.startswith("A1")])
+        self.assertTrue(next(c for c in result["checks"] if c["item"] == "A1 보도")["pass"])
 
 
 class Map1000IntersectionTests(unittest.TestCase):

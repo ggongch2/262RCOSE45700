@@ -32,7 +32,7 @@
 | `sidewalk` | `{value, source}`. 현재 자료 없음 → null (사진 판독 결과가 판정에서 반영) |
 | `intersection` | `{inside, distance, estimated: true}`. 교차로 면 안 여부와 가장자리까지 거리 |
 | `crosswalk`, `bus_stop`, `hydrant` | 가장 가까운 시설까지 거리 |
-| `child_zone` | `{mode: "tgis", state: in/near/out, label, police}` 또는 `{mode: "radius", distance, label, police}`. `police`는 `{distance, label}`(경찰청 지정 경계까지 거리, 안이면 0, 가장 가까운 구역의 시설 이름) 또는 null(경계 파일 없음). 판정은 `police`가 있으면 그것을 쓰고 T-GIS 값은 대조용 |
+| `child_zone` | `{mode: "tgis", state: in/near/out, label, police}` 또는 `{mode: "none", label: null, police}`(T-GIS 자료 없음). `police`는 `{distance, label}`(경찰청 지정 경계까지 거리, 안이면 0, 가장 가까운 구역의 시설 이름) 또는 null(경계 파일 없음). 판정은 `police`가 있으면 그것을 쓰고 T-GIS 값은 대조용 |
 | `safety_zone` | `{covered, distance, source}`. 정밀도로지도 노면선 531과 1:1000 안전지대 면 중 가까운 것까지 거리. `covered`는 둘 중 하나라도 덮는지, `source`는 `정밀도로지도` / `1:1000` |
 | `reg_line` | `{tgis_no_stop, tgis_no_park, tgis_no_stop_2023, hd_covered, hd_no_stop, hd_bus, hd_no_park}`. 규제선까지 거리. `tgis_no_stop_2023`은 후보에서 가장 가까운 2021 서울시 금지선이 2023 서울시 차선 목록에도 있는지(true/false, 목록 파일이 없으면 null) |
 | `taxi_stand` | `{distance, label, estimated: true}` 또는 null(승차대 파일 없음). 같은 도로·같은 쪽(도로 중심선 기준 차도 끝 쪽, 일방통행 차도는 차도 안 포함) 60m 안의 가장 가까운 서울시 택시승차대까지 **도로를 따라 잰 거리**. 없으면 `distance` null |
@@ -44,7 +44,7 @@
 | 파일 | 구조 | 주요 소비 코드 |
 |---|---|---|
 | `osm_roads_gangnam.json` | Overpass JSON의 `elements[]`: way, tags, nodes, geometry | 후보 생성, 교차로 계산 |
-| `layers_gangnam.json` | 레이어 이름 → GeoJSON FeatureCollection | 시설 거리, 학교 반경(T-GIS가 없을 때), 서울시 규제선 |
+| `layers_gangnam.json` | 레이어 이름 → GeoJSON FeatureCollection | 시설 거리, 서울시 규제선 |
 | `hdmap/lt_l_a2link.geojson` | 선 GeoJSON, `properties.laneno` | 정밀도로지도가 덮는 곳인지 (H5·H7) |
 | `hdmap/lt_l_b2surfacelinemark.geojson` | 선 GeoJSON, `properties.kind/type` | 규제선·버스차로·안전지대 |
 | `tgis/A064_P_signs.geojson` | 점 GeoJSON, T-GIS 안전표지 원본 속성(`MRK_NUM`, `RMK` 등) | 어린이보호구역 근거·경계 |
@@ -54,7 +54,7 @@
 
 외부 입력마다 구조가 다르며, 로더가 판정에 필요한 좌표와 속성으로 변환합니다. 외부 GeoJSON 좌표는 `[경도, 위도]`의 WGS84이며, `MapData`의 점·선은 강남역 기준 근사 미터 좌표입니다. 웹 지도 중심 `PUDO_META.center`만 Leaflet 형식인 `[위도, 경도]`입니다.
 
-H6 어린이보호구역은 세 단계 근거를 씁니다. T-GIS 표지·노면 문자로 복원한 구간 안이면 보호구역 안(항상 불가)입니다. 지정 시설 목록(`child_protection_zones.json`, 없으면 `child_protection_zones.csv`)이 있으면 시설 좌표를 70m 안의 가장 가까운 도로에 붙여 150m까지 퍼진 도로를 따로 만들고, 그 안의 후보는 확인 필요로 둡니다. 정문 위치와 지정 범위를 몰라 간선도로까지 번질 수 있기 때문입니다. T-GIS 파일이 없으면 대상시설 반경 300m 규칙으로 돌아갑니다.
+H6 어린이보호구역은 세 단계 근거를 씁니다. T-GIS 표지·노면 문자로 복원한 구간 안이면 보호구역 안(항상 불가)입니다. 지정 시설 목록(`child_protection_zones.json`, 없으면 `child_protection_zones.csv`)이 있으면 시설 좌표를 70m 안의 가장 가까운 도로에 붙여 150m까지 퍼진 도로를 따로 만들고, 그 안의 후보는 확인 필요로 둡니다. 정문 위치와 지정 범위를 몰라 간선도로까지 번질 수 있기 때문입니다. 경찰청 경계와 T-GIS 파일이 모두 없으면 학교 반경으로 추정하지 않고 확인 필요로 둡니다.
 
 P1은 **통과 폭을 먼저** 봅니다. 1:1000 차도 폭(도로폭 − 양쪽 보도 폭)이 있으면 일방통행 5.5m(서 있는 차 2.5 + 한 방향 3.0), 양방통행 8.5m(+ 양방향 각 3.0) 이상이어야 통과입니다. 차도 폭을 모를 때만 편도 2차로 이상·일방통행이면 통과로 보고, 그 밖에는 1:1000 도로폭(보도 포함)과 도시계획시설 도로 등급의 법정 최소 폭(「도시·군계획시설의 결정·구조 및 설치기준에 관한 규칙」 제9조)을 함께 봅니다. 등급은 도로 중심점과 진행 방향 앞뒤 10m가 모두 같은 면 안에 있을 때만 그 도로의 것으로 봅니다. 도로폭이 없으면 등급 하한으로 채우고, 도로폭은 기준 미달인데 등급 하한은 기준 이상이면 불가 대신 자료 불일치(확인 필요)로 둡니다. 소로 3류(8m 미만)는 하한이 없어 폭 근거로 쓰지 않습니다. 판정 출력의 `map.planned_road`에 등급명을 남깁니다.
 

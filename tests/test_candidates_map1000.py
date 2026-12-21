@@ -44,6 +44,13 @@ class Map1000CandidateTests(unittest.TestCase):
         self.assertTrue(all(p["osm_way"] is None for p in self.props))
         self.assertEqual({p["road_type"] for p in self.props if p["name"] == "가로로"}, {"로"})
 
+    def test_narrow_road_keeps_both_sides_apart(self):
+        # 큰길은 차도 끝에서 1.5m 안쪽, 차도 끝까지 3m 미만인 골목은 절반 지점 (좌우가 중심선에 겹치지 않게)
+        self.assertAlmostEqual(candidates.stop_offset(7), 5.5)
+        self.assertAlmostEqual(candidates.stop_offset(3), 1.5)
+        self.assertAlmostEqual(candidates.stop_offset(1.4), 0.7)
+        self.assertGreater(candidates.stop_offset(1.2), 0)
+
     def test_road_class_by_name_suffix(self):
         self.assertEqual([candidates.road_class(n) for n in ("강남대로", "테헤란로", "강남대로94길", "", None)],
                          ["대로", "로", "길", "이름 없음", "이름 없음"])

@@ -140,15 +140,7 @@ class SessionTest(unittest.TestCase):
 
 
 class ServerAppTest(unittest.TestCase):
-    def test_meta_reports_model(self):
-        from pudo.server import App
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        session = QwenPhotoSession([CANDIDATE], tmp.name, FakeRunner(), roadview=lambda c: None)
-        meta = App([], {}, Path(tmp.name), vlm=session).meta()
-        self.assertTrue(meta["vlm"])
-        self.assertEqual(meta["vlm_info"]["model_id"], "Qwen/Qwen3.5-9B")
-        self.assertIn("정차 판독", meta["vlm_info"]["pipeline"])
+    # test_meta_reports_model: 사이트 서버는 vlm_pudo3(6칸 판독) 연결을 써서 이 서버 연결 테스트는 뺌
 
     def test_runtime_dir_outside_package(self):
         from pudo.config import ROOT

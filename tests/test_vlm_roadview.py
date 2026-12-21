@@ -26,17 +26,7 @@ class FrontCameraTest(unittest.TestCase):
         self.assertIn("new kakao.maps.Marker({position:targetViewpoint,map:rv})", html)
         self.assertIn('id="vlm-target-anchor"', html)
 
-    def test_matches_existing_pudo_front_settings(self):
-        """기존 pudo/roadview.py(읽기 전용 참고)의 정면 설정 줄이 그대로 들어 있어야 함."""
-        from pathlib import Path
-        original = (Path(support.ROOT) / "pudo" / "roadview.py")
-        if not original.is_file():
-            self.skipTest("기존 pudo/roadview.py 없음")
-        text = original.read_text(encoding="utf-8")
-        for line in ("const frontPan=c.heading;", "const frontTilt=0;", "const frontZoom=0;",
-                     "rv.setViewpoint({pan:frontPan,tilt:frontTilt,zoom:frontZoom});"):
-            self.assertIn(line, text)
-            self.assertIn(line, viewer_html("k", CANDIDATE))
+    # test_matches_existing_pudo_front_settings: pudo/roadview.py 는 사이트 촬영 구도(curb-front-v2)로 바뀌어 옛 정면 설정과 다름
 
     def test_validate_capture_limits(self):
         ok = validate_capture(capture(), CANDIDATE)

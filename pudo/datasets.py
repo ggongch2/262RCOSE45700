@@ -27,13 +27,12 @@ class MapData:
 
     intersections: list = field(default_factory=list)   # 교차 노드 (참고용)
     intersection_area: object = None                     # 교차로 면 (shapely, 미터 좌표). H1 판정에 사용
-    child_zone: object = None                            # 어린이보호구역 추정 구간 (shapely 선, T-GIS 표지·노면표시 근거). 없으면 시설 반경 규칙
+    child_zone: object = None                            # 어린이보호구역 추정 구간 (shapely 선, T-GIS 표지·노면표시 근거). 없으면 경찰청 경계만 씀
     child_zone_facility: object = None                   # 지정 시설 위치만으로 추정한 주변 도로 (표지 근거 없음, 확인 필요용)
     child_zone_evidence: list = field(default_factory=list)   # [(좌표, 설명)] 구간 근거 표지·노면표시
     crosswalks: list = field(default_factory=list)
     hydrants: list = field(default_factory=list)
     buses: list = field(default_factory=list)
-    schools: list = field(default_factory=list)          # [(좌표, 이름)] 보호구역 대상시설. 지정 목록이 있으면 실제 지정 시설
     planned_roads: list = field(default_factory=list)    # [(면, 등급명, 최소 폭 m)] 도시계획시설 도로 (규모별 등급)
     lines: dict = field(default_factory=dict)
     hd_reg: list = field(default_factory=list)
@@ -375,7 +374,6 @@ def _intersection_area_map1000(source, moct_points):
 
 ZONE_API_FILE = "child_protection_zones.json"       # 전국어린이보호구역표준데이터 API (pudo download)
 ZONE_STANDARD_FILE = "child_protection_zones.csv"   # 같은 표준데이터의 파일 다운로드 (공공데이터포털 15012891)
-NOT_ZONE_TARGET = ("중학교", "고등학교")             # 도로교통법 제12조 지정 대상이 아님
 FACILITY_RADIUS_M = 1500                            # 판정 영역 500m + 지정 범위 상한 여유
 
 
@@ -400,11 +398,10 @@ def _read_zone_rows(data_dir):
     return None
 
 
-def _protection_facilities(data_dir, layers):
-    """(어린이보호구역 대상시설 [(미터 좌표, 이름)], 지정 목록 여부).
+def _protection_facilities(data_dir):
+    """어린이보호구역 지정 시설 [(미터 좌표, 이름)]. 지정 목록(표준데이터 API 또는 CSV)이 없으면 빈 목록.
 
-    지정 목록(표준데이터 API 또는 CSV)이 있으면 실제 지정된 시설(유치원·어린이집·학원 포함)을 쓰고,
-    없으면 스냅샷의 학교 좌표에서 지정 대상이 아닌 중·고등학교를 뺍니다.
+    학교 좌표로 대신하지 않습니다 (지정 여부·범위를 몰라 반경 추정이 됨).
     """
     rows = _read_zone_rows(data_dir)
     if rows is not None:
@@ -416,12 +413,8 @@ def _protection_facilities(data_dir, layers):
                 continue
             if math.hypot(*position) <= FACILITY_RADIUS_M:
                 facilities.append((position, f"{str(name).strip()} ({str(kind).strip()})"))
-        return facilities, True
-    return [
-        (to_meters(*feature["geometry"]["coordinates"]), feature["properties"]["이름"])
-        for feature in layers["C 학교(보호구역 300m 버퍼)"]["features"]
-        if not feature["properties"]["이름"].endswith(NOT_ZONE_TARGET)
-    ], False
+        return facilities
+    return []
 
 
 TAXI_STAND_FILE = "taxi_stands.xlsx"   # 서울시 택시승차대 운영 목록 (2026년, 서울시 택시정책과 엑셀 원본)
@@ -816,7 +809,7 @@ def load_map_data(data_dir, sv_dir):
     # 1:1000 수치지형도: 교차로 면과 어린이보호구역 구간(도로중심선 그래프)에 씁니다.
     map1000 = _map1000(data_dir / MAP1000_DIR)
     road_edges = map1000_edges(map1000.lines, JUNCTION_SNAP_M) if map1000 is not None else []
-    facilities, designated = _protection_facilities(data_dir, layers)
+    facilities = _protection_facilities(data_dir)
     child_zone, child_zone_facility, evidence = None, None, []
     signs_path, marks_path = data_dir / "tgis" / "A064_P_signs.geojson", data_dir / "tgis" / "A054_P_text_marks.geojson"
     if signs_path.is_file() and marks_path.is_file():
@@ -825,7 +818,7 @@ def load_map_data(data_dir, sv_dir):
         # 지정 목록이 없을 때의 스냅샷 학교 좌표(블록 중심, 지정 여부 모름)는 쓰지 않습니다.
         evidence, boundaries = zone_evidence(read_json(signs_path)["features"], read_json(marks_path)["features"], [])
         child_zone = build_child_zone(road_edges, evidence, boundaries)
-        if designated:
+        if facilities:
             facility_seeds, _ = zone_evidence([], [], facilities)
             child_zone_facility = build_child_zone(road_edges, facility_seeds, boundaries)
             evidence = evidence + facility_seeds
@@ -848,7 +841,6 @@ def load_map_data(data_dir, sv_dir):
         crosswalks=points("C 횡단보도"),
         hydrants=points("C 소화전"),
         buses=[position for position, _ in buses],
-        schools=facilities,
         planned_roads=_planned_roads(data_dir / PLANNED_ROAD_FILE),
         child_zone=child_zone,
         child_zone_facility=child_zone_facility,

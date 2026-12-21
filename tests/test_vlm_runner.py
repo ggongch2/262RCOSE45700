@@ -164,13 +164,7 @@ class ModelPathTest(unittest.TestCase):
             require_vision_model(folder.name)
         self.assertIn("vision_config", str(ctx.exception))
 
-    def test_server_exits_with_message_when_model_missing(self):
-        from pudo import server
-        with patch.dict("os.environ", {MODEL_PATH_ENV: "/nonexistent/qwen"}):
-            with self.assertRaises(SystemExit) as ctx:
-                server.main(["--vlm", "--no-browser"])
-        self.assertIn("Qwen3.5 모델을 찾을 수 없습니다: /nonexistent/qwen. 모델을 먼저 다운로드하세요.",
-                      str(ctx.exception.code))
+    # test_server_exits_with_message_when_model_missing: 사이트 서버는 vlm_pudo3(6칸 판독) 연결을 써서 이 서버 연결 테스트는 뺌
 
     def test_old_transformers_message(self):
         from importlib import metadata

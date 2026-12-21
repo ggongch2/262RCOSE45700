@@ -200,7 +200,6 @@ class WorkflowTests(unittest.TestCase):
                 feature("Polygon", [ring], grad_se="", road_ty="", dgm_nm="기타도로시설"),
             ), ensure_ascii=False), encoding="utf-8")
             loaded = load_map_data(data, root / "sv_out")
-            self.assertEqual([name for _, name in loaded.schools], ["테스트어린이집 (어린이집)"])
             self.assertIsNone(loaded.child_zone)                       # 표지·노면표시 근거 없음
             self.assertLess(loaded.child_zone_facility.distance(Point(-60, 0)), 1)
             self.assertEqual([(grade, width) for _, grade, width in loaded.planned_roads], [("소로2류", 8)])
